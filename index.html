@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Metas 2027 · MI PLAN</title>
+  <meta name="description" content="Tu año 2027 organizado: metas, plan paso a paso y vision board. Por MI PLAN, guías digitales.">
+  <meta name="theme-color" content="#EC7DA6">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Metas 2027">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top" id="top">
+    <a href="#inicio" class="marca"><span class="logo">MI PLAN</span><span class="sub">Metas 2027</span></a>
+    <span id="estadoGuardado" class="guardado" aria-live="polite"></span>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <div class="cargando"><div class="punto"></div><p>Preparando tu 2027…</p></div>
+  </main>
+
+  <nav class="nav" id="nav" hidden>
+    <a href="#inicio" data-tab="inicio"><span>🏠</span>Inicio</a>
+    <a href="#metas" data-tab="metas"><span>🎯</span>Metas</a>
+    <a href="#semana" data-tab="semana"><span>✅</span>Semana</a>
+    <a href="#vision" data-tab="vision"><span>✨</span>Vision</a>
+    <a href="#mas" data-tab="mas"><span>☰</span>Más</a>
+  </nav>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

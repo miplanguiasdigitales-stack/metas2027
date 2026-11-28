@@ -1,0 +1,17 @@
+{
+  "name": "Metas 2027 · MI PLAN",
+  "short_name": "Metas 2027",
+  "description": "Tus metas 2027 paso a paso y tu vision board. Por MI PLAN, guías digitales.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFBFC",
+  "theme_color": "#EC7DA6",
+  "lang": "es",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
