@@ -68,6 +68,35 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2600);
 }
 
+/* Iconografía de la marca: trazos redondeados, grosor constante (se pintan dentro de círculos de color) */
+const TRAZOS = {
+  inicio: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>',
+  meta: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1"/><path d="M15 9l5-5M17 4h3v3"/>',
+  semana: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/><path d="m9 14.5 2 2 4-4"/>',
+  estrella: '<path d="M12 3.5 13.9 10 20.5 12l-6.6 2L12 20.5 10.1 14 3.5 12l6.6-2z"/>',
+  menu: '<path d="M5 7h14M5 12h14M5 17h14"/>',
+  luna: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  grafico: '<path d="M5 19V11M10 19V7M15 19v-6M20 19V4"/><path d="M3.5 19.5h17"/>',
+  flor: '<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6C10 5 14 5 12 9.6zM14.4 12c4.6-2 4.6 2 0 0zM12 14.4c2 4.6-2 4.6 0 0zM9.6 12C5 14 5 10 9.6 12z"/>',
+  libro: '<path d="M12 7c-2-1.6-4.7-2-8-2v13c3.3 0 6 .4 8 2 2-1.6 4.7-2 8-2V5c-3.3 0-6 .4-8 2z"/><path d="M12 7v13"/>',
+  foco: '<path d="M9 17h6M10 20h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5.8 1.1.8 1.8V17h5v-1.8c0-.7.2-1.3.8-1.8A5.5 5.5 0 0 0 12 3.5z"/>',
+  calendario: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01"/>',
+  imprimir: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 14h10v6H7z"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  corona: '<path d="M4 17 3 8l5 4 4-6 4 6 5-4-1 9z"/><path d="M5 20h14"/>',
+  camara: '<rect x="3.5" y="7" width="17" height="12" rx="3"/><circle cx="12" cy="13" r="3.3"/><path d="M8.5 7 10 4.5h4L15.5 7"/>',
+  celular: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+  descargar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+  chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.6A7.5 7.5 0 1 1 20 11.5z"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  corazon: '<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z"/>',
+  nota: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5M9 11.5h6M9 15h6"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZOS[n] || ''}</svg>`;
+const icono = (n, color = 'menta', chico = false) => `<span class="ico c-${color}${chico ? ' chico' : ''}">${ic(n)}</span>`;
+const ESTRELLA = '<svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.3 9.7 22.5 12l-8.2 2.3L12 22.5l-2.3-8.2L1.5 12l8.2-2.3z"/></svg>';
+document.querySelectorAll('#nav a[data-ico]').forEach((a) => a.insertAdjacentHTML('afterbegin', ic(a.dataset.ico)));
+
 const linkWA = (texto, numero = CONFIG.whatsapp) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 
 /* ================= Estado ================= */
@@ -103,7 +132,7 @@ async function guardar() {
   S.pendiente = false;
   const { error } = await sb.from('planner').upsert({ user_id: S.user.id, datos: S.d, actualizado_en: new Date().toISOString() });
   if (error) { $guardado.textContent = 'Sin conexión: se guardará luego'; S.pendiente = true; }
-  else $guardado.textContent = 'Guardado ✓';
+  else $guardado.textContent = 'Guardado';
 }
 window.addEventListener('online', () => { if (S.pendiente) guardar(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.pendiente) guardar(); });
@@ -151,13 +180,13 @@ const campo = (bind, etiqueta, ayuda = '', tipo = 'textarea', extra = '') => {
 const barra = (pct) => `<div class="barra" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
 
 function comunidad(titulo = '¿Te gusta tu app? Únete a la comunidad') {
-  return `<section class="tarjeta verde comunidad no-print">
+  return `<section class="tarjeta rosa comunidad no-print">
     <p class="mano">${esc(titulo)}</p>
     <p class="suave">Tips de organización, nuevas guías y motivación cada semana.</p>
     <div class="acciones">
-      <a class="btn chico" href="${esc(CONFIG.tiktok)}" target="_blank" rel="noopener">TikTok</a>
-      <a class="btn chico verde" href="${esc(CONFIG.facebook)}" target="_blank" rel="noopener">Facebook</a>
-      <a class="btn chico borde" href="${esc(linkWA('¡Hola MI PLAN! Estoy usando la app Metas 2027 💕'))}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn chico oscuro" href="${esc(CONFIG.tiktok)}" target="_blank" rel="noopener">TikTok</a>
+      <a class="btn chico" href="${esc(CONFIG.facebook)}" target="_blank" rel="noopener">Facebook</a>
+      <a class="btn chico borde" href="${esc(linkWA('¡Hola MI PLAN! Estoy usando la app Metas 2027'))}" target="_blank" rel="noopener">WhatsApp</a>
     </div>
   </section>`;
 }
@@ -215,7 +244,7 @@ VISTAS.bienvenida = () => {
   const paso = Number(sessionStorage.getItem('mp_paso') || 1);
   const pasos = `<div class="pasos">${[1, 2, 3].map((i) => `<span class="${i <= paso ? 'on' : ''}"></span>`).join('')}</div>`;
   if (paso === 1) return `${pasos}
-    <p class="mano">¡Hola! Qué alegría tenerte aquí 💕</p>
+    <p class="mano">¡Hola! Qué alegría tenerte aquí</p>
     <h1>Vamos a armar tu ${ANIO} juntas</h1>
     <p>Esta app te acompaña todo el año: defines tus metas, las convertimos en pasos pequeños y armas tu vision board para no perder de vista lo que quieres.</p>
     ${campo('perfil.nombre', '¿Cómo te llamamos?', '', 'text', 'maxlength="40" autocomplete="given-name"')}
@@ -246,24 +275,28 @@ VISTAS.inicio = () => {
   });
   const frase = FRASES[(hoy.getDate() + hoy.getMonth()) % FRASES.length];
   const pasosSig = [
-    !Object.values(S.d.cierre).some(Boolean) && ['#cierre', '🌙', 'Cierra tu 2026', 'Antes de empezar, suelta lo que no te llevas'],
-    !S.d.rueda.length && ['#rueda', '🎡', 'Haz tu rueda de la vida', 'Mira cómo estás hoy en cada área'],
-    !S.d.metas.length && ['#metas', '🎯', 'Escribe tu primera meta', 'Te guiamos paso a paso'],
-    !S.d.vision.items.length && ['#guia', '✨', 'Arma tu vision board', 'Con guía y plantillas'],
+    !Object.values(S.d.cierre).some(Boolean) && ['#cierre', 'luna', 'Cierra tu 2026', 'Antes de empezar, suelta lo que no te llevas'],
+    !S.d.rueda.length && ['#rueda', 'grafico', 'Haz tu rueda de la vida', 'Mira cómo estás hoy en cada área'],
+    !S.d.metas.length && ['#metas', 'meta', 'Escribe tu primera meta', 'Te guiamos paso a paso'],
+    !S.d.vision.items.length && ['#guia', 'estrella', 'Arma tu vision board', 'Con guía y plantillas'],
   ].filter(Boolean);
   return `
-    <p class="mano">Hola, ${esc(p.nombre || 'linda')} 🌸</p>
-    <h1>Tu ${ANIO}${p.palabra ? `: <span style="color:var(--rosa-osc)">${esc(p.palabra)}</span>` : ''}</h1>
-    <p class="suave">“${esc(frase)}”</p>
+    <section class="heroe">
+      <span class="sello">${p.palabra ? esc(p.palabra) : 'Tú puedes'}</span>
+      <p class="mano" style="color:var(--ciruela)">Hola, ${esc(p.nombre || 'qué bueno verte')}</p>
+      <h1>Tu ${ANIO}<br>empieza hoy</h1>
+      <p style="max-width:70%">${esc(frase)}</p>
+      <svg class="onda" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 60 4, 120 34, 200 18 S 330 2, 400 20 L400 34 L0 34 Z" fill="currentColor"/></svg>
+    </section>
 
     <section class="rejilla">
       <a class="tarjeta tarjeta-link rosa" href="#metas"><div class="num-grande">${Math.round(pg)}%</div><p class="suave" style="margin:.4rem 0">avance del año</p>${barra(pg)}</a>
-      <a class="tarjeta tarjeta-link verde" href="#semana"><div class="num-grande" style="color:var(--verde-osc)">${hechas}/${total}</div><p class="suave" style="margin:.4rem 0">acciones esta semana</p>${barra(total ? (hechas / total) * 100 : 0)}</a>
+      <a class="tarjeta tarjeta-link verde" href="#semana"><div class="num-grande">${hechas}/${total}</div><p class="suave" style="margin:.4rem 0">acciones esta semana</p>${barra(total ? (hechas / total) * 100 : 0)}</a>
     </section>
 
-    ${pasosSig.length ? `<h2>Tus siguientes pasos</h2>${pasosSig.map(([h, i, t, s]) => `<a class="tarjeta tarjeta-link fila" href="${h}"><span style="font-size:1.8rem">${i}</span><div><strong>${t}</strong><br><span class="suave">${s}</span></div></a>`).join('')}` : ''}
+    ${pasosSig.length ? `<h2 class="subrayado">Tus siguientes pasos</h2>${pasosSig.map(([h, i, t, s], k) => `<a class="tarjeta tarjeta-link fila" href="${h}">${icono(i, ['rosa', 'menta', 'ciruela', 'rosaclaro'][k % 4])}<div><strong>${t}</strong><br><span class="suave">${s}</span></div></a>`).join('')}` : ''}
 
-    ${S.d.metas.length ? `<h2>Mis metas</h2>${S.d.metas.map((m) => `<a class="tarjeta tarjeta-link" href="#meta/${m.id}"><div class="fila entre"><strong>${esc(m.titulo || 'Meta sin título')}</strong>${m.completada ? '<span class="chip">¡Lograda! 🎉</span>' : `<span class="chip rosa">${Math.round(progresoMeta(m))}%</span>`}</div><div style="margin-top:8px">${barra(m.completada ? 100 : progresoMeta(m))}</div></a>`).join('')}` : ''}
+    ${S.d.metas.length ? `<h2 class="subrayado">Mis metas</h2>${S.d.metas.map((m) => `<a class="tarjeta tarjeta-link" href="#meta/${m.id}"><div class="fila entre"><strong>${esc(m.titulo || 'Meta sin título')}</strong>${m.completada ? '<span class="chip">¡Lograda!</span>' : `<span class="chip rosa">${Math.round(progresoMeta(m))}%</span>`}</div><div style="margin-top:8px">${barra(m.completada ? 100 : progresoMeta(m))}</div></a>`).join('')}` : ''}
 
     ${comunidad()}
   `;
@@ -272,7 +305,7 @@ VISTAS.inicio = () => {
 /* ================= Vista: Cierre 2026 ================= */
 VISTAS.cierre = () => `
   <a href="#mas" class="btn-link">← Volver</a>
-  <p class="mano">Antes de empezar, cerramos el ciclo 🌙</p>
+  <p class="mano">Antes de empezar, cerramos el ciclo</p>
   <h1>Mi cierre ${ANIO - 1}</h1>
   <p>Busca 15 minutos tranquila, un café y escribe sin filtro. Nadie más va a leer esto.</p>
   <div class="tarjeta">
@@ -290,10 +323,10 @@ VISTAS.cierre = () => `
 function ruedaSVG(valores, areas, comparar) {
   const n = areas.length, cx = 180, cy = 180, r = 130;
   const pt = (i, v) => { const a = (Math.PI * 2 * i) / n - Math.PI / 2; return [cx + Math.cos(a) * r * (v / 10), cy + Math.sin(a) * r * (v / 10)]; };
-  const anillos = [2, 4, 6, 8, 10].map((v) => `<polygon points="${areas.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="#EEE2E8"/>`).join('');
-  const ejes = areas.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 10)[0]}" y2="${pt(i, 10)[1]}" stroke="#EEE2E8"/>`).join('');
+  const anillos = [2, 4, 6, 8, 10].map((v) => `<polygon points="${areas.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="#EBD9E0"/>`).join('');
+  const ejes = areas.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 10)[0]}" y2="${pt(i, 10)[1]}" stroke="#EBD9E0"/>`).join('');
   const poli = (vals, color, op) => `<polygon points="${areas.map((a, i) => pt(i, vals[a] || 0).join(',')).join(' ')}" fill="${color}" fill-opacity="${op}" stroke="${color}" stroke-width="2"/>`;
-  const etiquetas = areas.map((a, i) => { const [x, y] = pt(i, 12.2); return `<text x="${x}" y="${y}" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#7A6E74" font-family="Nunito">${esc(a.split(' ')[0])}</text>`; }).join('');
+  const etiquetas = areas.map((a, i) => { const [x, y] = pt(i, 12.2); return `<text x="${x}" y="${y}" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#542638" font-family="Archivo, sans-serif" font-weight="600">${esc(a.split(' ')[0])}</text>`; }).join('');
   return `<svg class="rueda-svg" viewBox="0 0 360 360" role="img" aria-label="Rueda de la vida">${anillos}${ejes}${comparar ? poli(comparar, '#AAD5BC', .35) : ''}${poli(valores, '#EC7DA6', .35)}${etiquetas}</svg>`;
 }
 VISTAS.rueda = () => {
@@ -306,7 +339,7 @@ VISTAS.rueda = () => {
     <h1>Mi rueda de la vida</h1>
     <p>Del 1 al 10, ¿qué tan satisfecha estás hoy con cada área? Sé honesta: es tu punto de partida, no una nota.</p>
     <div class="tarjeta centro" id="ruedaGrafico">${ruedaSVG(actual.valores, AREAS_BASE, anterior)}
-      ${anterior ? '<p class="suave"><span style="color:var(--rosa-osc)">■</span> Hoy · <span style="color:var(--verde-osc)">■</span> Anterior</p>' : ''}
+      ${anterior ? '<p class="suave"><span class="leyenda" style="background:var(--Rosa)"></span> Hoy · <span class="leyenda" style="background:var(--Menta)"></span> Anterior</p>' : ''}
       <p class="suave">Medición del ${fechaLarga(actual.fecha)}</p>
     </div>
     <div class="tarjeta">
@@ -332,16 +365,16 @@ document.addEventListener('input', (e) => {
 VISTAS.metas = () => {
   const ms = S.d.metas;
   return `
-    <p class="mano">Pocas metas, bien hechas 🎯</p>
+    <p class="mano">Pocas metas, bien hechas</p>
     <h1>Mis metas ${ANIO}</h1>
     <p>Te recomendamos entre 3 y ${CONFIG.maxMetas}. Cada una se divide sola en meses y acciones semanales.</p>
     ${ms.map((m, i) => `<a class="tarjeta tarjeta-link" href="#meta/${m.id}">
-        <div class="fila entre"><span class="chip">${esc(m.area || 'Sin área')}</span>${m.completada ? '<span class="chip">¡Lograda! 🎉</span>' : `<span class="chip rosa">${Math.round(progresoMeta(m))}%</span>`}</div>
+        <div class="fila entre"><span class="chip">${esc(m.area || 'Sin área')}</span>${m.completada ? '<span class="chip">¡Lograda!</span>' : `<span class="chip rosa">${Math.round(progresoMeta(m))}%</span>`}</div>
         <h3 style="margin-top:8px">${i + 1}. ${esc(m.titulo || 'Meta sin título')}</h3>
         ${m.fin ? `<p class="suave">Fecha límite: ${fechaLarga(m.fin)}</p>` : ''}
         ${barra(m.completada ? 100 : progresoMeta(m))}
       </a>`).join('')}
-    ${ms.length < CONFIG.maxMetas ? `<button class="btn bloque" data-act="nuevaMeta">+ Nueva meta</button>` : `<p class="suave centro">Llegaste al máximo de ${CONFIG.maxMetas} metas. ¡Enfócate en ellas! 💪</p>`}
+    ${ms.length < CONFIG.maxMetas ? `<button class="btn bloque" data-act="nuevaMeta">+ Nueva meta</button>` : `<p class="suave centro">Llegaste al máximo de ${CONFIG.maxMetas} metas. Enfócate en ellas.</p>`}
     ${!ms.length ? `<div class="tarjeta rosa" style="margin-top:14px"><h3>¿No sabes por dónde empezar?</h3><p>Mira tu rueda de la vida: elige las 2 o 3 áreas con nota más baja que más te importan. Ahí está tu primera meta.</p><a href="#rueda" class="btn chico claro">Ver mi rueda</a></div>` : ''}
   `;
 };
@@ -382,7 +415,7 @@ VISTAS.meta = (id) => {
     <section class="tarjeta">
       <h2>3. Acciones de cada semana</h2>
       <p class="suave">¿Qué vas a hacer todas las semanas para acercarte? Estas acciones aparecen en tu checklist semanal.</p>
-      ${(m.acciones || []).map((a, j) => `<div class="fila" style="margin-bottom:8px"><input type="text" data-bind="${b}.acciones.${j}.texto" value="${esc(a.texto)}" maxlength="80" placeholder="Ej: Separar Bs 100 cada viernes"><button class="btn-link" data-act="quitarAccion" data-arg="${i}:${j}" aria-label="Quitar">✕</button></div>`).join('')}
+      ${(m.acciones || []).map((a, j) => `<div class="fila" style="margin-bottom:8px"><input type="text" data-bind="${b}.acciones.${j}.texto" value="${esc(a.texto)}" maxlength="80" placeholder="Ej: Separar Bs 100 cada viernes"><button class="btn-x" data-act="quitarAccion" data-arg="${i}:${j}" aria-label="Quitar acción">×</button></div>`).join('')}
       <button class="btn chico claro" data-act="nuevaAccion" data-arg="${i}">+ Agregar acción</button>
     </section>
 
@@ -404,7 +437,7 @@ VISTAS.meta = (id) => {
     </section>
 
     <section class="tarjeta ${m.completada ? 'verde' : ''}">
-      <label class="check"><input type="checkbox" data-bind="${b}.completada" data-rerender="1" ${m.completada ? 'checked' : ''}><span>¡Logré esta meta! 🎉</span></label>
+      <label class="check"><input type="checkbox" data-bind="${b}.completada" data-rerender="1" ${m.completada ? 'checked' : ''}><span>¡Logré esta meta!</span></label>
     </section>
 
     <div class="acciones"><a class="btn" style="flex:1" href="#semana">Ir a mi semana</a><button class="btn borde" data-act="borrarMeta" data-arg="${m.id}">Eliminar</button></div>
@@ -436,17 +469,17 @@ VISTAS.semana = (arg) => {
 
     ${metas.length ? metas.map(([m, i]) => {
       const hechos = m.hechos?.[wk] || [];
-      return `<section class="tarjeta"><h3>🎯 ${esc(m.titulo || 'Meta')}</h3>
+      return `<section class="tarjeta"><div class="fila" style="margin-bottom:6px">${icono('meta', 'rosa', true)}<h3 style="margin:0">${esc(m.titulo || 'Meta')}</h3></div>
         ${(m.acciones || []).length ? m.acciones.map((a) => `<label class="check ${hechos.includes(a.id) ? 'hecho' : ''}"><input type="checkbox" data-act="toggleAccion" data-arg="${i}:${wk}:${a.id}" ${hechos.includes(a.id) ? 'checked' : ''}><span>${esc(a.texto || 'Acción')}</span></label>`).join('')
           : `<p class="suave">Esta meta aún no tiene acciones semanales. <a href="#meta/${m.id}">Agregar</a></p>`}
       </section>`;
     }).join('') : `<div class="tarjeta"><p>No tienes metas activas esta semana.</p><a class="btn chico" href="#metas">Ver mis metas</a></div>`}
 
     <section class="tarjeta verde">
-      <div class="fila entre"><h3>🌿 Mis hábitos</h3><a class="btn-link" href="#habitos">Editar</a></div>
+      <div class="fila entre"><div class="fila">${icono('flor', 'ciruela', true)}<h3 style="margin:0">Mis hábitos</h3></div><a class="btn-link" href="#habitos" style="color:var(--ciruela)">Editar</a></div>
       ${S.d.habitos.length ? S.d.habitos.map((h, i) => `<div style="margin:10px 0"><strong>${esc(h.nombre)}</strong>
-        <div class="habito-dias">${dias.map((f, k) => `<div class="dia">${DIAS[k]}<button class="${h.dias?.[f] ? 'on' : ''}" data-act="toggleHabito" data-arg="${i}:${f}" aria-label="${esc(h.nombre)} ${f}" ${f > hoy ? 'disabled style="opacity:.4"' : ''}>${h.dias?.[f] ? '✓' : ''}</button></div>`).join('')}</div></div>`).join('')
-        : '<p class="suave">Agrega hasta 5 hábitos pequeños que te acerquen a tus metas.</p><a class="btn chico verde" href="#habitos">Agregar hábitos</a>'}
+        <div class="habito-dias">${dias.map((f, k) => `<div class="dia">${DIAS[k]}<button class="${h.dias?.[f] ? 'on' : ''}" data-act="toggleHabito" data-arg="${i}:${f}" aria-label="${esc(h.nombre)} ${f}" ${f > hoy ? 'disabled style="opacity:.4"' : ''}>${h.dias?.[f] ? ic('check') : ''}</button></div>`).join('')}</div></div>`).join('')
+        : '<p class="suave">Agrega hasta 5 hábitos pequeños que te acerquen a tus metas.</p><a class="btn chico oscuro" href="#habitos">Agregar hábitos</a>'}
     </section>
 
     <section class="tarjeta">
@@ -462,7 +495,7 @@ VISTAS.habitos = () => `
   <div class="tarjeta">
     ${S.d.habitos.map((h, i) => {
       const dias = Object.values(h.dias || {}).filter(Boolean).length;
-      return `<div class="fila" style="margin-bottom:8px"><input type="text" data-bind="habitos.${i}.nombre" value="${esc(h.nombre)}" maxlength="50"><span class="chip">${dias} días</span><button class="btn-link" data-act="quitarHabito" data-arg="${i}" aria-label="Quitar">✕</button></div>`;
+      return `<div class="fila" style="margin-bottom:8px"><input type="text" data-bind="habitos.${i}.nombre" value="${esc(h.nombre)}" maxlength="50"><span class="chip">${dias} días</span><button class="btn-x" data-act="quitarHabito" data-arg="${i}" aria-label="Quitar hábito">×</button></div>`;
     }).join('') || '<p class="suave">Aún no tienes hábitos.</p>'}
     ${S.d.habitos.length < 5 ? `<button class="btn chico claro" data-act="nuevoHabito">+ Agregar hábito</button>` : ''}
     <div class="sugerencias">${['Tomar 2 litros de agua', 'Caminar 20 min', 'Leer 10 páginas', 'Anotar mis gastos', 'Dormir antes de las 11', 'Orar o meditar 5 min'].map((s) => `<button data-act="sugerirHabito" data-arg="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>
@@ -484,12 +517,12 @@ VISTAS.guia = () => {
   const nav = (ant, sig, txt = 'Siguiente') => `<div class="acciones">${ant ? `<button class="btn borde" data-act="guiaPaso" data-arg="${ant}">Atrás</button>` : ''}<button class="btn" style="flex:1" data-act="guiaPaso" data-arg="${sig}">${txt}</button></div>`;
   const pasos = `<div class="pasos">${[...Array(tot)].map((_, i) => `<span class="${i < paso ? 'on' : ''}"></span>`).join('')}</div>`;
   let cuerpo = '';
-  if (paso === 1) cuerpo = `<p class="mano">Paso 1 · Para qué sirve ✨</p><h1>Tu vision board</h1>
+  if (paso === 1) cuerpo = `<p class="mano">Paso 1 · Para qué sirve</p><h1>Tu vision board</h1>
     <p>Un vision board no es magia: es un recordatorio visual de lo que elegiste. Cuando lo ves todos los días, tu cerebro empieza a notar oportunidades y a decidir en esa dirección.</p>
     <div class="tarjeta verde"><h3>La regla de oro</h3><p>Cada imagen tiene que conectar con una meta o con cómo quieres sentirte. Si solo es “bonita”, no va.</p></div>${nav(0, 2, 'Empezar')}`;
-  if (paso === 2) cuerpo = `<p class="mano">Paso 2 · Imagina 💭</p><h1>Escribe antes de buscar imágenes</h1>
+  if (paso === 2) cuerpo = `<p class="mano">Paso 2 · Imagina</p><h1>Escribe antes de buscar imágenes</h1>
     <div class="tarjeta">${PREGUNTAS_GUIA.map(([k, p, a]) => campo(`vision.guia.${k}`, p, a)).join('')}</div>${nav(1, 3)}`;
-  if (paso === 3) cuerpo = `<p class="mano">Paso 3 · Busca imágenes 📸</p><h1>Elige con intención</h1>
+  if (paso === 3) cuerpo = `<p class="mano">Paso 3 · Busca imágenes</p><h1>Elige con intención</h1>
     <div class="tarjeta"><ul>
       <li><strong>Por cada meta, 1 o 2 imágenes.</strong> Revisa tus metas: ${S.d.metas.map((m) => esc(m.titulo)).filter(Boolean).join(', ') || 'aún no tienes metas, escríbelas primero'}.</li>
       <li><strong>Que se vean como TU vida</strong>, no como una revista. Mejor una foto tuya feliz que una modelo.</li>
@@ -497,7 +530,7 @@ VISTAS.guia = () => {
       <li><strong>Suma frases cortas</strong> con tus palabras clave: ${esc(S.d.vision.guia.palabras || '…')}</li>
       <li><strong>Máximo ${CONFIG.maxFotos} fotos.</strong> Menos es más: un tablero lleno no se lee.</li>
     </ul></div>${nav(2, 4)}`;
-  if (paso === 4) cuerpo = `<p class="mano">Paso 4 · Ubícalo 📍</p><h1>Dónde ponerlo</h1>
+  if (paso === 4) cuerpo = `<p class="mano">Paso 4 · Ubícalo</p><h1>Dónde ponerlo</h1>
     <div class="tarjeta"><ul>
       <li>Descárgalo como <strong>fondo de pantalla</strong> de tu celular: lo verás 80 veces al día.</li>
       <li>Imprímelo y pégalo donde te arreglas en la mañana.</li>
@@ -513,9 +546,9 @@ VISTAS.vision = () => {
   const v = S.d.vision;
   const nFotos = v.items.filter((x) => x.tipo === 'img').length;
   return `
-    <p class="mano">Lo que ves, lo recuerdas ✨</p>
+    <p class="mano">Lo que ves, lo recuerdas</p>
     <h1>Mi vision board ${ANIO}</h1>
-    ${!Object.values(v.guia || {}).some(Boolean) ? `<a class="tarjeta tarjeta-link rosa fila" href="#guia"><span style="font-size:1.8rem">📖</span><div><strong>Empieza por la guía</strong><br><span class="suave">4 pasos para que tu tablero tenga sentido</span></div></a>` : `<a class="btn-link" href="#guia">📖 Ver la guía</a>`}
+    ${!Object.values(v.guia || {}).some(Boolean) ? `<a class="tarjeta tarjeta-link rosa fila" href="#guia">${icono('libro', 'ciruela')}<div><strong>Empieza por la guía</strong><br><span class="suave">4 pasos para que tu tablero tenga sentido</span></div></a>` : `<a class="btn-link" href="#guia"><span class="i-linea">${ic('libro')}</span> Ver la guía</a>`}
 
     <div class="tarjeta">
       <div class="fila entre"><label style="margin:0">Plantilla</label>
@@ -525,15 +558,15 @@ VISTAS.vision = () => {
         </select></div>
       <div class="tablero ${v.plantilla === 'mosaico' ? 'mosaico' : ''}" style="margin-top:12px" id="tablero">
         ${v.items.map((it, i) => it.tipo === 'img'
-          ? `<div class="item"><img data-path="${esc(it.path)}" alt="Imagen de mi vision board" loading="lazy"><button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar">✕</button></div>`
-          : `<div class="item frase ${i % 2 ? 'v' : ''}">${esc(it.texto)}<button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar">✕</button></div>`).join('')}
+          ? `<div class="item"><img data-path="${esc(it.path)}" alt="Imagen de mi vision board" loading="lazy"><button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar foto">×</button></div>`
+          : `<div class="item frase ${['', 'v', 'c'][i % 3]}">${esc(it.texto)}<button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar frase">×</button></div>`).join('')}
       </div>
-      ${!v.items.length ? '<p class="suave centro" style="margin-top:12px">Tu tablero está vacío. Agrega fotos y frases 👇</p>' : ''}
+      ${!v.items.length ? '<p class="suave centro" style="margin-top:12px">Tu tablero está vacío. Agrega fotos y frases aquí abajo.</p>' : ''}
     </div>
 
     <div class="tarjeta">
       <h3>Agregar</h3>
-      <label class="btn bloque ${nFotos >= CONFIG.maxFotos ? 'claro' : ''}" style="margin:0">📷 Subir fotos (${nFotos}/${CONFIG.maxFotos})
+      <label class="btn bloque ${nFotos >= CONFIG.maxFotos ? 'claro' : ''}" style="margin:0">${ic('camara')} Subir fotos (${nFotos}/${CONFIG.maxFotos})
         <input type="file" accept="image/*" multiple id="subirFotos" hidden ${nFotos >= CONFIG.maxFotos ? 'disabled' : ''}></label>
       <label>Frase o palabra</label>
       <div class="fila"><input type="text" id="nuevaFrase" maxlength="40" placeholder="Ej: Libre y en paz"><button class="btn chico" data-act="agregarFrase">Agregar</button></div>
@@ -543,7 +576,7 @@ VISTAS.vision = () => {
     ${v.items.length ? `<div class="tarjeta verde">
       <h3>Descargar mi tablero</h3>
       <p class="suave">Ponlo de fondo de pantalla o imprímelo.</p>
-      <div class="acciones"><button class="btn verde" data-act="exportarVB" data-arg="celular">📱 Fondo de celular</button><button class="btn borde" data-act="exportarVB" data-arg="hoja">🖨️ Para imprimir</button></div>
+      <div class="acciones"><button class="btn oscuro" data-act="exportarVB" data-arg="celular">${ic('celular')} Fondo de celular</button><button class="btn borde" data-act="exportarVB" data-arg="hoja">${ic('imprimir')} Para imprimir</button></div>
     </div>` : ''}
   `;
 };
@@ -594,23 +627,26 @@ async function subirFotos(files) {
       toast('No se pudo subir una foto. Revisa tu conexión.');
     }
   }
-  cambio(); render(); toast('¡Listo! ✨');
+  cambio(); render(); toast('¡Listo!');
 }
 
 /* Exportar vision board a imagen */
 async function exportarVB(formato) {
   toast('Creando tu imagen…');
-  await Promise.all(['700 80px Caveat', '600 60px Fredoka', '700 40px Nunito'].map((f) => document.fonts.load(f).catch(() => {})));
+  await Promise.all(['700 80px Caveat', '800 60px Archivo', '600 26px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));
   const W = formato === 'hoja' ? 1240 : 1080;
   const H = formato === 'hoja' ? 1754 : 1920;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#FFFBFC'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#FFF8F4'; g.fillRect(0, 0, W, H);
   const items = S.d.vision.items;
   const top = formato === 'hoja' ? 230 : 330, pie = 110, m = 40, gap = 20;
   g.textAlign = 'center';
   g.fillStyle = '#EC7DA6'; g.font = '700 110px Caveat'; g.fillText(`Mi ${ANIO}`, W / 2, top - 150);
-  if (S.d.perfil.palabra) { g.fillStyle = '#4E8F6B'; g.font = '600 56px Fredoka'; g.fillText(S.d.perfil.palabra.toUpperCase(), W / 2, top - 60); }
+  if (S.d.perfil.palabra) { g.fillStyle = '#542638'; g.font = '800 56px Archivo'; g.fillText(S.d.perfil.palabra.toUpperCase(), W / 2, top - 60); }
+
+  const destello = (x, y, rr, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(x, y - rr); g.quadraticCurveTo(x, y, x + rr, y); g.quadraticCurveTo(x, y, x, y + rr); g.quadraticCurveTo(x, y, x - rr, y); g.quadraticCurveTo(x, y, x, y - rr); g.fill(); };
+  destello(W * 0.18, top - 190, 34, '#AAD5BC'); destello(W * 0.84, top - 120, 26, '#EC7DA6'); destello(W * 0.12, top - 80, 16, '#542638');
 
   // Distribución de celdas
   const rects = [];
@@ -623,7 +659,7 @@ async function exportarVB(formato) {
     else { filas.push(items[k + 1] ? [k, k + 1] : [k]); k += 2; }
   }
   const altoFila = Math.min(560, (altoUtil - gap * (filas.length - 1)) / Math.max(1, filas.length));
-  let y = top + Math.max(0, (altoUtil - (altoFila * filas.length + gap * (filas.length - 1))) / 2);
+  let y = top + Math.min(60, Math.max(0, (altoUtil - (altoFila * filas.length + gap * (filas.length - 1))) / 2));
   filas.forEach((f) => {
     const w = (anchoUtil - gap * (f.length - 1)) / f.length;
     f.forEach((idx, j) => rects.push({ idx, x: m + j * (w + gap), y, w, h: altoFila }));
@@ -645,10 +681,11 @@ async function exportarVB(formato) {
         const s = Math.max(r.w / bmp.width, r.h / bmp.height);
         const iw = bmp.width * s, ih = bmp.height * s;
         g.drawImage(bmp, r.x + (r.w - iw) / 2, r.y + (r.h - ih) / 2, iw, ih);
-      } catch (e) { g.fillStyle = '#FCE6EF'; g.fillRect(r.x, r.y, r.w, r.h); }
+      } catch (e) { g.fillStyle = '#F8DCE7'; g.fillRect(r.x, r.y, r.w, r.h); }
     } else {
-      g.fillStyle = r.idx % 2 ? '#E8F5EE' : '#FCE6EF'; g.fillRect(r.x, r.y, r.w, r.h);
-      g.fillStyle = r.idx % 2 ? '#4E8F6B' : '#C9547F';
+      const fondoFrase = ['#F8DCE7', '#AAD5BC', '#542638'][r.idx % 3];
+      g.fillStyle = fondoFrase; g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = fondoFrase === '#542638' ? '#FFFFFF' : '#542638';
       let tam = Math.min(96, r.w / 6);
       g.font = `700 ${tam}px Caveat`;
       const palabras = String(it.texto || '').split(' ');
@@ -660,8 +697,11 @@ async function exportarVB(formato) {
     }
     g.restore();
   }
-  g.fillStyle = '#7A6E74'; g.font = '700 26px Nunito';
-  g.fillText('MI PLAN · guías digitales', W / 2, H - 55);
+  try {
+    const logo = await createImageBitmap(await (await fetch('logo.png')).blob());
+    const lh = 70, lw = logo.width * (lh / logo.height);
+    g.drawImage(logo, (W - lw) / 2, H - pie + (pie - lh) / 2 - 6, lw, lh);
+  } catch (e) { g.fillStyle = '#542638'; g.font = '600 26px Archivo'; g.fillText('Mi Plan · Guías Digitales', W / 2, H - 55); }
 
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
   const nombre = `vision-board-${ANIO}${formato === 'hoja' ? '-imprimir' : ''}.png`;
@@ -672,7 +712,7 @@ async function exportarVB(formato) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('Imagen descargada 💕');
+  toast('Imagen descargada');
 }
 
 /* ================= Vista: Revisiones ================= */
@@ -696,10 +736,10 @@ VISTAS.revisiones = () => {
     <h1>Mis revisiones</h1>
     <p>15 minutos al final de cada mes para ver cómo vas y ajustar. Es lo que separa los planes que se cumplen de los que se olvidan.</p>
     ${[1, 2, 3, 4].map((t) => `<div class="tarjeta"><h3>Trimestre ${t}</h3>
-      ${meses.slice((t - 1) * 3, t * 3).map((ym) => `<a class="fila entre" style="padding:8px 0;text-decoration:none;color:inherit;border-bottom:1px dashed var(--linea)" href="#revision/${ym}"><span style="text-transform:capitalize">${nombreMes(ym)}</span><span>${hecho(ym) ? '✅' : '○'}</span></a>`).join('')}
-      <a class="btn chico ${hecho(`${ANIO}-T${t}`) ? 'verde' : 'claro'}" style="margin-top:10px" href="#revision/${ANIO}-T${t}">${hecho(`${ANIO}-T${t}`) ? '✓ ' : ''}Revisión del trimestre ${t}</a>
+      ${meses.slice((t - 1) * 3, t * 3).map((ym) => `<a class="fila entre" style="padding:8px 0;text-decoration:none;color:inherit;border-bottom:1px dashed var(--linea)" href="#revision/${ym}"><span style="text-transform:capitalize">${nombreMes(ym)}</span><span class="chip ${hecho(ym) ? '' : 'rosa'}">${hecho(ym) ? 'Hecha' : 'Pendiente'}</span></a>`).join('')}
+      <a class="btn chico ${hecho(`${ANIO}-T${t}`) ? 'verde' : 'claro'}" style="margin-top:10px" href="#revision/${ANIO}-T${t}">Revisión del trimestre ${t}</a>
     </div>`).join('')}
-    <button class="btn borde bloque" data-act="descargarICS">📅 Agendar recordatorios en mi calendario</button>`;
+    <button class="btn borde bloque" data-act="descargarICS">${ic('calendario')} Agendar recordatorios en mi calendario</button>`;
 };
 VISTAS.revision = (k) => {
   const trim = /T\d$/.test(k);
@@ -708,13 +748,13 @@ VISTAS.revision = (k) => {
   return `
     <a href="#revisiones" class="btn-link">← Mis revisiones</a>
     <h1 style="text-transform:capitalize">${esc(titulo)}</h1>
-    ${!trim ? `<div class="tarjeta rosa"><h3>Así vas con tus metas</h3>${S.d.metas.map((m) => `<p style="margin:.4rem 0">${esc(m.titulo || 'Meta')} ${m.hitos?.[k]?.texto ? `<br><span class="suave">Logro del mes: ${esc(m.hitos[k].texto)} ${m.hitos[k].hecho ? '✅' : '⏳'}</span>` : ''}</p>${barra(m.completada ? 100 : progresoMeta(m))}`).join('') || '<p class="suave">Aún no tienes metas.</p>'}</div>` : ''}
+    ${!trim ? `<div class="tarjeta rosa"><h3>Así vas con tus metas</h3>${S.d.metas.map((m) => `<p style="margin:.4rem 0">${esc(m.titulo || 'Meta')} ${m.hitos?.[k]?.texto ? `<br><span class="suave">Logro del mes: ${esc(m.hitos[k].texto)} ${m.hitos[k].hecho ? '(logrado)' : '(en camino)'}</span>` : ''}</p>${barra(m.completada ? 100 : progresoMeta(m))}`).join('') || '<p class="suave">Aún no tienes metas.</p>'}</div>` : ''}
     <div class="tarjeta">
       <label>Del 1 al 10, ¿cómo me sentí? <span id="rev-nota" class="chip rosa">${S.d.revisiones[k]?.nota || 5}</span></label>
       <input type="range" min="1" max="10" value="${S.d.revisiones[k]?.nota || 5}" data-bind="revisiones.${k}.nota" data-out="rev-nota">
       ${preg.map(([c, p, a]) => campo(`revisiones.${k}.${c}`, p, a || '')).join('')}
     </div>
-    ${trim ? '<a class="btn bloque claro" href="#rueda" data-act="rueda" >🎡 Medir de nuevo mi rueda de la vida</a>' : ''}
+    ${trim ? `<a class="btn bloque claro" href="#rueda" data-act="rueda">${ic('grafico')} Medir de nuevo mi rueda de la vida</a>` : ''}
     <a class="btn bloque" style="margin-top:10px" href="#revisiones">Listo</a>`;
 };
 
@@ -725,7 +765,7 @@ VISTAS.imprimir = () => {
     <div class="no-print"><a href="#mas" class="btn-link">← Volver</a>
       <h1>Versión para imprimir</h1>
       <p>Así se verá tu plan en papel. Toca el botón y elige “Guardar como PDF” o tu impresora.</p>
-      <button class="btn bloque" data-act="imprimir">🖨️ Imprimir o guardar PDF</button><br><br></div>
+      <button class="btn bloque" data-act="imprimir">${ic('imprimir')} Imprimir o guardar PDF</button><br><br></div>
     <section class="pagina">
       <p class="mano centro">MI PLAN · Metas ${ANIO}</p>
       <h1 class="centro">${esc(d.perfil.nombre)}${d.perfil.palabra ? ' · ' + esc(d.perfil.palabra) : ''}</h1>
@@ -734,7 +774,7 @@ VISTAS.imprimir = () => {
         ${m.porque ? `<p><strong>Para qué:</strong> ${esc(m.porque)}</p>` : ''}
         ${m.como ? `<p><strong>Sabré que lo logré cuando:</strong> ${esc(m.como)}</p>` : ''}
         ${(m.acciones || []).length ? `<p><strong>Cada semana:</strong> ${m.acciones.map((a) => esc(a.texto)).join(' · ')}</p>` : ''}
-        ${mesesEntre(m.inicio, m.fin).map((ym) => `<p style="margin:.2rem 0">☐ <span style="text-transform:capitalize">${nombreMes(ym)}</span>: ${esc(m.hitos?.[ym]?.texto || '________________________')}</p>`).join('')}
+        ${mesesEntre(m.inicio, m.fin).map((ym) => `<p style="margin:.2rem 0">[  ] <span style="text-transform:capitalize">${nombreMes(ym)}</span>: ${esc(m.hitos?.[ym]?.texto || '________________________')}</p>`).join('')}
         ${m.planb ? `<p><strong>Plan B:</strong> ${esc(m.planb)}</p>` : ''}
       </div>`).join('')}
     </section>
@@ -746,15 +786,15 @@ VISTAS.imprimir = () => {
 VISTAS.mas = () => `
   <h1>Más herramientas</h1>
   <nav class="tarjeta menu">
-    <a href="#cierre"><span>🌙</span><div>Cierre ${ANIO - 1}<small>Suelta el año anterior</small></div></a>
-    <a href="#rueda"><span>🎡</span><div>Rueda de la vida<small>Cómo estás en cada área</small></div></a>
-    <a href="#habitos"><span>🌿</span><div>Mis hábitos<small>Pequeñas acciones diarias</small></div></a>
-    <a href="#revisiones"><span>📝</span><div>Revisiones<small>Mensuales y trimestrales</small></div></a>
-    <a href="#guia"><span>📖</span><div>Guía del vision board<small>4 pasos</small></div></a>
-    <a href="#imprimir"><span>🖨️</span><div>Imprimir mi plan<small>Versión en papel o PDF</small></div></a>
-    <a href="#" data-act="descargarICS"><span>📅</span><div>Recordatorios en mi calendario<small>Fechas de metas y revisiones</small></div></a>
-    <a href="#ajustes"><span>⚙️</span><div>Mi cuenta<small>Datos, copia de seguridad, salir</small></div></a>
-    ${S.perfil?.es_admin ? '<a href="#admin"><span>👑</span><div>Panel MI PLAN<small>Activar clientas</small></div></a>' : ''}
+    <a href="#cierre">${icono('luna', 'ciruela')}<div>Cierre ${ANIO - 1}<small>Suelta el año anterior</small></div></a>
+    <a href="#rueda">${icono('grafico', 'menta')}<div>Rueda de la vida<small>Cómo estás en cada área</small></div></a>
+    <a href="#habitos">${icono('flor', 'menta')}<div>Mis hábitos<small>Pequeñas acciones diarias</small></div></a>
+    <a href="#revisiones">${icono('nota', 'rosa')}<div>Revisiones<small>Mensuales y trimestrales</small></div></a>
+    <a href="#guia">${icono('libro', 'rosa')}<div>Guía del vision board<small>4 pasos</small></div></a>
+    <a href="#imprimir">${icono('imprimir', 'rosaclaro')}<div>Imprimir mi plan<small>Versión en papel o PDF</small></div></a>
+    <a href="#" data-act="descargarICS">${icono('calendario', 'menta')}<div>Recordatorios en mi calendario<small>Fechas de metas y revisiones</small></div></a>
+    <a href="#ajustes">${icono('ajustes', 'rosaclaro')}<div>Mi cuenta<small>Datos, copia de seguridad, salir</small></div></a>
+    ${S.perfil?.es_admin ? `<a href="#admin">${icono('corona', 'ciruela')}<div>Panel MI PLAN<small>Activar clientas</small></div></a>` : ''}
   </nav>
   ${comunidad('¿Necesitas ayuda? Escríbenos')}`;
 
@@ -770,7 +810,7 @@ VISTAS.ajustes = () => `
   <div class="tarjeta">
     <h3>Copia de seguridad</h3>
     <p class="suave">Tu información se guarda sola en la nube. Si quieres, también puedes descargar una copia.</p>
-    <button class="btn chico claro" data-act="descargarCopia">⬇️ Descargar mi copia</button>
+    <button class="btn chico claro" data-act="descargarCopia">${ic('descargar')} Descargar mi copia</button>
   </div>
   <div class="tarjeta">
     <h3>Instalar en mi celular</h3>
@@ -779,7 +819,7 @@ VISTAS.ajustes = () => `
   <button class="btn borde bloque" data-act="salir">Cerrar sesión</button>`;
 
 /* ================= Vista: Admin ================= */
-VISTAS.admin = () => `<a href="#mas" class="btn-link">← Volver</a><h1>Panel MI PLAN 👑</h1>
+VISTAS.admin = () => `<a href="#mas" class="btn-link">← Volver</a><h1>Panel MI PLAN</h1>
   <div class="tabs" id="filtroAdmin">${['pendiente', 'activa', 'suspendida'].map((e) => `<button data-act="filtroAdmin" data-arg="${e}" class="${(S.filtro || 'pendiente') === e ? 'on' : ''}">${e[0].toUpperCase() + e.slice(1)}s</button>`).join('')}</div>
   <input type="text" id="buscarAdmin" placeholder="Buscar por correo o nombre" style="margin:8px 0">
   <div class="tarjeta tabla-admin" id="listaAdmin"><p class="suave">Cargando…</p></div>`;
@@ -794,9 +834,9 @@ VISTAS.admin.despues = async () => {
     const lista = (data || []).filter((c) => !q || (c.email + ' ' + (c.nombre || '')).toLowerCase().includes(q.toLowerCase()));
     cont.innerHTML = lista.length ? lista.map((c) => `<div class="cli">
       <div class="fila entre"><strong>${esc(c.nombre || 'Sin nombre')}</strong><span class="chip estado-${c.estado}">${c.estado}</span></div>
-      <div class="suave">${esc(c.email)}<br>Registro: ${new Date(c.creado_en).toLocaleDateString('es')}${c.whatsapp ? ` · <a href="${esc(linkWA(`¡Hola ${c.nombre || ''}! Te escribimos de MI PLAN 💕`, String(c.whatsapp).replace(/\D/g, '')))}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>` : ''}</div>
+      <div class="suave">${esc(c.email)}<br>Registro: ${new Date(c.creado_en).toLocaleDateString('es')}${c.whatsapp ? ` · <a href="${esc(linkWA(`¡Hola ${c.nombre || ''}! Te escribimos de MI PLAN`, String(c.whatsapp).replace(/\D/g, '')))}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>` : ''}</div>
       <div class="acciones" style="margin-top:8px">
-        ${c.estado !== 'activa' ? `<button class="btn chico verde" data-act="estado" data-arg="${c.id}:activa">✓ Activar</button>` : ''}
+        ${c.estado !== 'activa' ? `<button class="btn chico" data-act="estado" data-arg="${c.id}:activa">${ic('check')} Activar</button>` : ''}
         ${c.estado !== 'suspendida' ? `<button class="btn chico borde" data-act="estado" data-arg="${c.id}:suspendida">Suspender</button>` : ''}
         ${c.estado === 'suspendida' ? `<button class="btn chico claro" data-act="estado" data-arg="${c.id}:pendiente">Volver a pendiente</button>` : ''}
       </div></div>`).join('') : `<p class="suave">No hay clientas ${filtro}s.</p>`;
@@ -812,13 +852,13 @@ const ACCIONES = {
   area(a, el) {
     const ar = S.d.perfil.areas;
     if (ar.includes(a)) S.d.perfil.areas = ar.filter((x) => x !== a);
-    else if (ar.length >= 5) { toast('Máximo 5 áreas: menos es más 💕'); el.checked = false; return; }
+    else if (ar.length >= 5) { toast('Máximo 5 áreas: menos es más'); el.checked = false; return; }
     else ar.push(a);
     el.checked = S.d.perfil.areas.includes(a);
     cambio();
   },
   empezar() {
-    if (!S.d.perfil.nombre.trim()) { sessionStorage.setItem('mp_paso', 1); render(); toast('Cuéntanos tu nombre 😊'); return; }
+    if (!S.d.perfil.nombre.trim()) { sessionStorage.setItem('mp_paso', 1); render(); toast('Cuéntanos tu nombre'); return; }
     S.d.perfil.listo = true; sessionStorage.removeItem('mp_paso'); cambio(); location.hash = '#cierre';
   },
   nuevaRueda() { S.d.rueda.push({ fecha: hoyISO(), nota: '', valores: { ...(S.d.rueda.at(-1)?.valores || {}) } }); cambio(); render(); toast('Nueva medición creada'); },
@@ -841,7 +881,7 @@ const ACCIONES = {
     const l = m.hechos[wk] || [];
     m.hechos[wk] = l.includes(aid) ? l.filter((x) => x !== aid) : [...l, aid];
     cambio(); render();
-    if (m.hechos[wk].length === (m.acciones || []).length && m.hechos[wk].length) toast('¡Semana completa en esta meta! 🎉');
+    if (m.hechos[wk].length === (m.acciones || []).length && m.hechos[wk].length) toast('¡Semana completa en esta meta!');
   },
   nuevoHabito() { if (S.d.habitos.length < 5) { S.d.habitos.push({ id: uid(), nombre: '', dias: {} }); cambio(); render(); } },
   sugerirHabito(s) { if (S.d.habitos.length < 5) { S.d.habitos.push({ id: uid(), nombre: s, dias: {} }); cambio(); render(); } else toast('Máximo 5 hábitos'); },
@@ -875,7 +915,7 @@ const ACCIONES = {
     const [id, est] = arg.split(':');
     const { error } = await sb.rpc('cambiar_estado', { clienta: id, nuevo_estado: est });
     if (error) toast('Error: ' + error.message);
-    else { toast(est === 'activa' ? 'Clienta activada ✓ Avísale por WhatsApp' : 'Estado actualizado'); render(); }
+    else { toast(est === 'activa' ? 'Clienta activada. Avísale por WhatsApp' : 'Estado actualizado'); render(); }
   },
   rueda() { location.hash = '#rueda'; },
 };
@@ -889,22 +929,22 @@ function descargarICS() {
   const ev = (dia, titulo, desc = '') => evs.push(`BEGIN:VEVENT\r\nUID:${uid()}@miplan\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\r\nDTSTART;VALUE=DATE:${fecha(dia)}\r\nDTEND;VALUE=DATE:${sig(dia)}\r\nSUMMARY:${limpiar(titulo)}\r\nDESCRIPTION:${limpiar(desc)}\r\nBEGIN:VALARM\r\nTRIGGER:PT9H\r\nACTION:DISPLAY\r\nDESCRIPTION:${limpiar(titulo)}\r\nEND:VALARM\r\nEND:VEVENT`);
   for (let mth = 1; mth <= 12; mth++) {
     const ult = new Date(ANIO, mth, 0);
-    ev(fechaISO(ult), '📝 Revisión mensual · MI PLAN', 'Abre tu app Metas ' + ANIO + ' y haz tu revisión del mes (15 min).');
-    if (mth % 3 === 0) ev(fechaISO(ult), `🎡 Revisión del trimestre ${mth / 3} · MI PLAN`, 'Revisa tus metas y vuelve a medir tu rueda de la vida.');
+    ev(fechaISO(ult), 'Revisión mensual · MI PLAN', 'Abre tu app Metas ' + ANIO + ' y haz tu revisión del mes (15 min).');
+    if (mth % 3 === 0) ev(fechaISO(ult), `Revisión del trimestre ${mth / 3} · MI PLAN`, 'Revisa tus metas y vuelve a medir tu rueda de la vida.');
   }
-  S.d.metas.forEach((m) => { if (m.fin) ev(m.fin, `🎯 Fecha límite: ${m.titulo || 'mi meta'}`, m.como || ''); });
+  S.d.metas.forEach((m) => { if (m.fin) ev(m.fin, `Fecha límite: ${m.titulo || 'mi meta'}`, m.como || ''); });
   const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MI PLAN//Metas ${ANIO}//ES\r\nCALSCALE:GREGORIAN\r\n${evs.join('\r\n')}\r\nEND:VCALENDAR`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
   a.download = `recordatorios-metas-${ANIO}.ics`; a.click();
-  toast('Abre el archivo para agregarlo a tu calendario 📅');
+  toast('Abre el archivo para agregarlo a tu calendario');
 }
 
 /* ================= Acceso (login / registro) ================= */
 function pantallaAcceso(modo = 'entrar', msg = '') {
   $nav.hidden = true;
   $app.innerHTML = `<div class="acceso">
-    <div class="hero"><p class="mano">Mi ${ANIO} empieza aquí</p><h1>Metas ${ANIO} + Vision Board</h1><p class="suave">Tu año organizado, paso a paso, desde tu celular.</p></div>
+    <div class="hero"><img src="logo.png" alt="Mi Plan Guías Digitales"><p class="mano">Mi ${ANIO} empieza aquí</p><h1>Metas ${ANIO} + Vision Board</h1><p class="suave">Tu año organizado, paso a paso, desde tu celular.</p></div>
     <div class="tabs"><button class="${modo === 'entrar' ? 'on' : ''}" data-modo="entrar">Entrar</button><button class="${modo === 'crear' ? 'on' : ''}" data-modo="crear">Crear cuenta</button></div>
     <form class="tarjeta" id="formAcceso" novalidate>
       ${modo === 'crear' ? `<label>Tu nombre</label><input type="text" name="nombre" required maxlength="40" autocomplete="given-name">
@@ -915,7 +955,7 @@ function pantallaAcceso(modo = 'entrar', msg = '') {
       <button class="btn bloque" type="submit">${{ entrar: 'Entrar', crear: 'Crear mi cuenta', olvide: 'Enviarme enlace' }[modo]}</button>
       ${modo === 'entrar' ? '<p class="centro" style="margin-top:12px"><button type="button" class="btn-link" data-modo="olvide">Olvidé mi contraseña</button></p>' : ''}
     </form>
-    <p class="suave centro">¿Aún no compraste? <a href="${esc(linkWA(`¡Hola MI PLAN! Quiero información de la app Metas ${ANIO} 💕`))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p>
+    <p class="suave centro">¿Aún no compraste? <a href="${esc(linkWA(`¡Hola MI PLAN! Quiero información de la app Metas ${ANIO}`))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p>
   </div>`;
   $app.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => pantallaAcceso(b.dataset.modo)));
   document.getElementById('formAcceso').addEventListener('submit', async (e) => {
@@ -935,11 +975,11 @@ function pantallaAcceso(modo = 'entrar', msg = '') {
         if ((f.pass || '').length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
         const { data, error } = await sb.auth.signUp({ email: f.email.trim(), password: f.pass, options: { data: { nombre: f.nombre.trim(), whatsapp: f.whatsapp.trim() }, emailRedirectTo: location.origin + location.pathname } });
         if (error) throw new Error(error.message.includes('registered') ? 'Este correo ya tiene cuenta. Entra con tu contraseña.' : error.message);
-        if (!data.session) { $app.innerHTML = `<div class="acceso tarjeta centro"><p class="mano">¡Casi listo! 💌</p><h2>Confirma tu correo</h2><p>Te enviamos un enlace a <strong>${esc(f.email)}</strong>. Ábrelo y luego vuelve a entrar. Revisa también la carpeta de spam.</p><button class="btn" onclick="location.reload()">Ya lo confirmé</button></div>`; return; }
+        if (!data.session) { $app.innerHTML = `<div class="acceso tarjeta centro"><p class="mano">¡Casi listo!</p><h2>Confirma tu correo</h2><p>Te enviamos un enlace a <strong>${esc(f.email)}</strong>. Ábrelo y luego vuelve a entrar. Revisa también la carpeta de spam.</p><button class="btn" onclick="location.reload()">Ya lo confirmé</button></div>`; return; }
       } else {
         const { error } = await sb.auth.resetPasswordForEmail(f.email.trim(), { redirectTo: location.origin + location.pathname });
         if (error) throw error;
-        err.style.color = 'var(--verde-osc)'; err.textContent = 'Te enviamos un enlace para crear una nueva contraseña. Revisa tu correo y spam.';
+        err.style.color = 'var(--ciruela)'; err.textContent = 'Te enviamos un enlace para crear una nueva contraseña. Revisa tu correo y spam.';
       }
     } catch (ex) { err.style.color = ''; err.textContent = ex.message || 'Algo salió mal. Intenta de nuevo.'; }
     finally { btn.disabled = false; }
@@ -949,12 +989,12 @@ function pantallaAcceso(modo = 'entrar', msg = '') {
 function pantallaPendiente() {
   $nav.hidden = true;
   const susp = S.perfil?.estado === 'suspendida';
-  const msg = `¡Hola MI PLAN! Me registré en la app Metas ${ANIO} con el correo ${S.user.email} y quiero activar mi acceso 💕`;
+  const msg = `¡Hola MI PLAN! Me registré en la app Metas ${ANIO} con el correo ${S.user.email} y quiero activar mi acceso`;
   $app.innerHTML = `<div class="acceso tarjeta centro">
-    <p class="mano">${susp ? 'Tu acceso está en pausa' : '¡Tu cuenta está creada! 🎉'}</p>
+    <p class="mano">${susp ? 'Tu acceso está en pausa' : '¡Tu cuenta está creada!'}</p>
     <h2>${susp ? 'Escríbenos para revisarlo' : 'Falta un pasito: activar tu acceso'}</h2>
     <p>${susp ? 'Si crees que es un error, escríbenos y lo solucionamos.' : 'Escríbenos por WhatsApp para completar tu compra. En cuanto activemos tu cuenta, podrás entrar con tu correo y contraseña.'}</p>
-    <a class="btn bloque verde" href="${esc(linkWA(msg))}" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>
+    <a class="btn bloque" href="${esc(linkWA(msg))}" target="_blank" rel="noopener">${ic('chat')} Escribir por WhatsApp</a>
     <div class="acciones" style="justify-content:center"><button class="btn borde chico" id="revisar">Ya me activaron</button><button class="btn-link" id="salir">Salir</button></div>
   </div>`;
   document.getElementById('revisar').onclick = () => iniciar();
@@ -972,7 +1012,7 @@ function pantallaNuevaClave() {
     if (String(pass).length < 8) { document.getElementById('errClave').textContent = 'Mínimo 8 caracteres.'; return; }
     const { error } = await sb.auth.updateUser({ password: pass });
     if (error) { document.getElementById('errClave').textContent = error.message; return; }
-    toast('Contraseña actualizada ✓'); history.replaceState(null, '', location.pathname); iniciar();
+    toast('Contraseña actualizada'); history.replaceState(null, '', location.pathname); iniciar();
   });
 }
 
