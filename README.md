@@ -3,7 +3,7 @@
 App web instalable en el celular. Una sola cuenta por clienta; cada app (Metas 2027 + Vision Board, y las que vengan) se activa por separado desde el Panel MI PLAN.
 
 ## Dónde está
-- App: https://metas2027.miplanguiasdigitales.workers.dev (se publica sola desde GitHub con Cloudflare)
+- App: https://miplan.miplanguiasdigitales.workers.dev (se publica sola desde GitHub con Cloudflare)
 - Archivos de la app: `public/`. Configuración (WhatsApp, redes, apps, temas de color, límites): `public/config.js`
 - Base de datos y funciones: Supabase (`supabase/esquema.sql` y `supabase/functions/`)
 

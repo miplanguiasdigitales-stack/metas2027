@@ -7,7 +7,7 @@ import webpush from "npm:web-push@3.6.7";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
-const APP_URL = "https://metas2027.miplanguiasdigitales.workers.dev";
+const APP_URL = "https://miplan.miplanguiasdigitales.workers.dev";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
