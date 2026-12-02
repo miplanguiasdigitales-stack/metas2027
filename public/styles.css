@@ -374,3 +374,21 @@ body.en-metas .marca .sub.solo-metas { display: inline-block !important; }
 .popup { overflow: visible; max-height: none; margin: auto; }
 .overlay:not(.celebracion) .popup { margin-top: 30px; }
 .sin-sesion .top-der a { display: none !important; }
+
+/* Voz de Meti: letra redondeada y amigable, distinta al resto de la app */
+.meti-voz { font-family: 'Fredoka', var(--f-texto); font-weight: 500; font-size: 1.08rem; line-height: 1.35; color: var(--ciruela); margin: 0; }
+.meti-firma { display: inline-block; font-family: 'Fredoka', var(--f-texto); font-weight: 600; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ciruela); background: var(--Rosa); padding: 1px 10px; border-radius: var(--radius-pill); margin-bottom: 6px; }
+.popup .meti-voz { text-align: center; margin-bottom: 14px; }
+
+/* Palabra del año: ticket de la marca */
+.palabra-anio { position: relative; display: inline-flex; flex-direction: column; align-items: center; background: var(--blanco); border-radius: var(--radius-md); padding: 10px 26px 12px; margin: 6px 0 18px; transform: rotate(-3deg); box-shadow: 0 8px 18px rgba(84,38,56,.14); max-width: 100%; }
+.palabra-anio::before { content: ''; position: absolute; inset: 5px; border: 2px dashed var(--Rosa); border-radius: 12px; pointer-events: none; }
+.palabra-anio::after { content: ''; position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; transform: translateX(-50%) rotate(3deg); background: color-mix(in srgb, var(--Rosa) 55%, transparent); }
+.pa-etq { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--ciruela); }
+.pa-etq .estrella { width: 12px; height: 12px; color: var(--frambuesa); }
+.pa-txt { font-family: var(--f-mano); font-weight: 700; font-size: 2.6rem; line-height: 1; color: var(--frambuesa); overflow-wrap: anywhere; text-align: center; }
+.palabra-anio.larga .pa-txt { font-size: 2.05rem; }
+
+/* Vista previa de imágenes para guardar */
+.vista-imagen .img-lista { width: 100%; max-height: 58vh; object-fit: contain; border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(84,38,56,.18); background: var(--blanco); }
+.vista-imagen .btn-link { margin-top: 4px; }

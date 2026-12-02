@@ -143,37 +143,52 @@ document.addEventListener('click', (e) => {
 const metiImg = (n) => `meti/${n}.webp`;
 const corto = (s, n = 90) => { const t = String(s || '').trim().replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
-// Mensaje del día, armado con lo que la clienta escribió en "Prepárate para los días difíciles" y en su "para qué"
+// Mensaje del día de Meti: divertido y armado con lo que la clienta escribió en "Para qué" y en "Prepárate para los días difíciles"
+const minus = (t) => { const x = String(t || '').trim(); return x.charAt(0).toLowerCase() + x.slice(1); };
 function metiDiario() {
   const nom = nombrePila();
-  const hola = nom ? `${nom}, ` : '';
-  if (!tieneAcceso('metas2027')) return { img: 'pulgar', titulo: 'Hola, soy Meti', texto: `${hola}estoy aquí para acompañarte a organizar tu vida, paso a paso. Mira las apps de MI PLAN y elige por dónde empezar.` };
-  if (!S.d) return { img: 'pulgar', titulo: 'Hola, soy Meti', texto: `${hola}¿registramos tu avance de hoy?` };
-  const activas = S.d.metas.filter((m) => !m.completada && m.titulo);
-  if (!activas.length) return { img: 'pensando', titulo: '¿Empezamos?', texto: `${hola}escribe tu primera meta y yo te ayudo a no soltarla.` };
-  const hoy = new Date();
+  const tu = nom || 'amiga';
   const dia = Math.floor(Date.now() / 86400000);
+  const al = (lista) => lista[dia % lista.length];
+  if (!tieneAcceso('metas2027')) return { img: 'emocionada', texto: al([
+    `¡${nom ? nom + ', ' : ''}qué alegría verte! Yo soy la que celebra cada check. Elige una app y empezamos a ordenar tu vida, sin presión.`,
+    'Psst… aquí abajo están las apps de MI PLAN. Elige una y yo me encargo de echarte porras todos los días.',
+  ]) };
+  if (!S.d) return { img: 'pulgar', texto: `¡${tu}! 2 minutitos para marcar tu avance y yo te hago la ola.` };
+  const activas = S.d.metas.filter((m) => !m.completada && m.titulo);
+  if (!activas.length) return { img: 'pensando', texto: al([
+    `${tu}, tengo hambre de metas. Escribe la primera y la cuidamos juntas, paso a paso.`,
+    'Una meta escrita ya es medio camino. ¿Me cuentas la primera? Prometo no soltarla.',
+  ]) };
+  const hoy = new Date();
   const m = activas[dia % activas.length];
+  const t = corto(m.titulo, 40);
   const wk = claveSemana(hoy);
   const total = (m.acciones || []).length;
   const hechas = (m.hechos?.[wk] || []).length;
   const diaSemana = (hoy.getDay() + 6) % 7; // 0 = lunes
   if (total && hechas === 0 && diaSemana >= 3 && m.planb) {
-    return { img: 'preocupada', titulo: 'Te extraño por aquí', texto: m.obstaculo ? `¿Apareció «${corto(m.obstaculo, 50)}»? Tu plan B era: ${corto(m.planb)}. Empieza por ahí, aunque sea poquito.` : `Esta semana va lenta en «${corto(m.titulo, 40)}». Tu plan B: ${corto(m.planb)}.` };
+    return { img: 'preocupada', texto: m.obstaculo
+      ? `Te extrañé esta semana… ¿Te atacó «${corto(m.obstaculo, 45)}»? Tranqui, tu plan B era ${minus(corto(m.planb))}. Empecemos poquito.`
+      : `«${t}» me preguntó por ti. Tu plan B: ${corto(m.planb)}. ¡Con eso ya cuenta!` };
   }
   const op = [];
-  if (m.porque) op.push({ img: 'corazon', titulo: 'Recuerda tu para qué', texto: `${hola}empezaste «${corto(m.titulo, 40)}» porque: ${corto(m.porque)}` });
-  if (m.planb) op.push({ img: 'pensando', titulo: 'Tengo tu plan B', texto: m.obstaculo ? `Si hoy aparece «${corto(m.obstaculo, 45)}», ya sabes qué hacer: ${corto(m.planb)}` : `Si hoy cuesta, recuerda: ${corto(m.planb)}` });
-  if (m.recompensa) op.push({ img: 'emocionada', titulo: 'Cada check cuenta', texto: `Cada paso te acerca a celebrar con: ${corto(m.recompensa)}. ¿Marcamos el de hoy?` });
+  if (m.porque) op.push({ img: 'corazon', texto: `${tu}, te cuento un secreto: empezaste «${t}» porque ${minus(corto(m.porque).replace(/^(porque|para)\s+/i, ''))}. Yo no lo olvido, ¿y tú?` });
+  if (m.planb) op.push({ img: 'guino', texto: m.obstaculo ? `Si hoy aparece «${corto(m.obstaculo, 45)}», cero drama: tu plan B es ${minus(corto(m.planb))}. ¡Yo te cubro!` : `¿Día pesado? Activa el plan B: ${corto(m.planb)}. Lo pequeño también suma.` });
+  if (m.recompensa) op.push({ img: 'emocionada', texto: `Cada check nos acerca a ${minus(corto(m.recompensa))}. Yo ya me estoy imaginando la celebración. ¿Marcamos uno hoy?` });
   if (total) op.push(hechas >= total
-    ? { img: 'celebra', titulo: '¡Semana completa!', texto: `Ya hiciste todo lo de esta semana en «${corto(m.titulo, 40)}». Estoy orgullosa de ti.` }
-    : { img: 'salta', titulo: 'Tu semana va así', texto: `Llevas ${hechas} de ${total} acciones en «${corto(m.titulo, 40)}». ¡Vamos por una más!` });
-  op.push({ img: 'pulgar', titulo: 'Hola, soy Meti', texto: `${hola}2 minutos para registrar tu avance de hoy. Paso a paso también se llega.` });
+    ? { img: 'celebra', texto: `¡Semana completa en «${t}»! Estoy saltando de la emoción. Eres imparable.` }
+    : { img: 'salta', texto: `Vas ${hechas} de ${total} esta semana en «${t}». ¡Una más y me pongo a bailar!` });
+  op.push(al([
+    { img: 'pulgar', texto: 'Hoy no tiene que ser perfecto, solo tiene que ser hoy. ¿Marcamos un check?' },
+    { img: 'guino', texto: `Psst, ${tu}… tus metas me preguntaron por ti. ¿Les damos una alegría hoy?` },
+    { img: 'pensando', texto: 'Dato curioso: los checks pequeños hacen años grandes. ¿Sumamos uno?' },
+  ]));
   return op[dia % op.length];
 }
 const metiCard = (msg, extra = '') => `<section class="meti-card">
   <img src="${metiImg(msg.img)}" alt="Meti" width="96" height="96">
-  <div class="burbuja"><strong>${esc(msg.titulo)}</strong><p>${esc(msg.texto)}</p>${extra}</div>
+  <div class="burbuja"><span class="meti-firma">Meti</span><p class="meti-voz">${esc(msg.texto)}</p>${extra}</div>
 </section>`;
 
 function cerrarOverlay(el) { el.classList.add('saliendo'); setTimeout(() => el.remove(), 220); }
@@ -183,7 +198,7 @@ function metiPopup({ img = 'celebra', titulo, texto, extra = '', boton = '¡Grac
   o.setAttribute('role', 'dialog');
   o.setAttribute('aria-modal', 'true');
   o.innerHTML = `<div class="popup"><img src="${metiImg(img)}" alt="Meti" class="popup-meti">
-    <h2>${esc(titulo)}</h2><p>${esc(texto)}</p>${extra}
+    <h2>${esc(titulo)}</h2><p class="meti-voz">${esc(texto)}</p>${extra}
     <button class="btn bloque" data-cerrar>${esc(boton)}</button></div>`;
   o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-cerrar]')) cerrarOverlay(o); });
   document.body.appendChild(o);
@@ -293,14 +308,35 @@ function envolver(g, texto, maxW) {
 }
 async function compartirImagen(canvas, nombre, titulo) {
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+  const url = URL.createObjectURL(blob);
   const archivo = new File([blob], nombre, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo], title: titulo }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('Imagen descargada');
+  const puedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [archivo] }));
+  const descargar = () => { const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); };
+  const consejo = esIOS()
+    ? 'En iPhone: toca “Guardar en Fotos” o mantén presionada la imagen y elige “Guardar en Fotos”.'
+    : 'Se guarda en Descargas y aparece en tu galería. Si no la ves, mantén presionada la imagen y elige “Descargar imagen”.';
+  const o = document.createElement('div');
+  o.className = 'overlay';
+  o.setAttribute('role', 'dialog');
+  o.setAttribute('aria-modal', 'true');
+  o.innerHTML = `<div class="popup vista-imagen">
+    <img src="${url}" alt="${esc(titulo)}" class="img-lista">
+    <div class="acciones">
+      ${esIOS() && puedeCompartir
+        ? `<button class="btn" style="flex:1" data-guardar>${ic('descargar')} Guardar en Fotos</button>`
+        : `<button class="btn" style="flex:1" data-bajar>${ic('descargar')} Guardar en mi galería</button>${puedeCompartir ? '<button class="btn borde" data-compartir>Compartir</button>' : ''}`}
+    </div>
+    <p class="suave" style="margin-top:10px">${consejo}</p>
+    <button class="btn-link" data-cerrar>Cerrar</button>
+  </div>`;
+  o.addEventListener('click', async (e) => {
+    if (e.target === o || e.target.closest('[data-cerrar]')) { cerrarOverlay(o); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
+    if (e.target.closest('[data-bajar]')) { descargar(); toast('Imagen guardada'); return; }
+    if (e.target.closest('[data-guardar], [data-compartir]')) {
+      try { await navigator.share({ files: [archivo], title: titulo }); } catch (err) { if (err.name !== 'AbortError') descargar(); }
+    }
+  });
+  document.body.appendChild(o);
 }
 async function tarjetaLogro(m) {
   await Promise.all(['700 120px Caveat', '800 60px Archivo', '600 30px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));
@@ -670,10 +706,10 @@ VISTAS.inicio = () => {
   ].filter(Boolean);
   return `
     <section class="heroe">
-      <span class="sello">${p.palabra ? esc(p.palabra) : 'Tú puedes'}</span>
       <p class="mano" style="color:var(--ciruela)">Hola, ${esc(p.nombre || 'qué bueno verte')}</p>
       <h1>Tu ${ANIO}<br>empieza hoy</h1>
-      <p style="max-width:70%">${esc(frase)}</p>
+      <p>${esc(frase)}</p>
+      ${p.palabra ? `<div class="palabra-anio ${p.palabra.length > 11 ? 'larga' : ''}"><span class="pa-etq">${ESTRELLA}Mi palabra ${ANIO}${ESTRELLA}</span><span class="pa-txt">${esc(p.palabra)}</span></div>` : ''}
       <svg class="onda" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 60 4, 120 34, 200 18 S 330 2, 400 20 L400 34 L0 34 Z" fill="currentColor"/></svg>
     </section>
 
