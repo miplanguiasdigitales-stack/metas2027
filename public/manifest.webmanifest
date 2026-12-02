@@ -1,7 +1,7 @@
 {
-  "name": "Metas 2027 · MI PLAN",
-  "short_name": "Metas 2027",
-  "description": "Tus metas 2027 paso a paso y tu vision board. Por MI PLAN, guías digitales.",
+  "name": "MI PLAN",
+  "short_name": "MI PLAN",
+  "description": "Tus apps para organizar tu vida en un solo lugar: metas, vision board y más.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

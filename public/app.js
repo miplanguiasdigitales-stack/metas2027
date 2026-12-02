@@ -1,8 +1,14 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { CONFIG } from './config.js';
 
+// Se lee ANTES de crear el cliente: el enlace del correo trae "type=recovery" y Supabase lo borra de la URL al procesarlo.
+const HASH_INICIAL = location.hash + location.search;
+let enRecuperacion = /type=recovery/.test(HASH_INICIAL);
+const ERROR_ENLACE = /error_code=(otp_expired|access_denied)|error=access_denied/.test(HASH_INICIAL);
+
+// flowType "implicit": el enlace de recuperación funciona aunque se abra en otro dispositivo o navegador
 const sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
 });
 
 const $app = document.getElementById('app');
@@ -91,13 +97,233 @@ const TRAZOS = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   corazon: '<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z"/>',
   nota: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5M9 11.5h6M9 15h6"/>',
+  ojo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6C4 9.4 2.5 12 2.5 12S6 18 12 18c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  campana: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  apps: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  salir: '<path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="M14 8l4 4-4 4M18 12H9"/>',
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZOS[n] || ''}</svg>`;
 const icono = (n, color = 'menta', chico = false) => `<span class="ico c-${color}${chico ? ' chico' : ''}">${ic(n)}</span>`;
 const ESTRELLA = '<svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.3 9.7 22.5 12l-8.2 2.3L12 22.5l-2.3-8.2L1.5 12l8.2-2.3z"/></svg>';
-document.querySelectorAll('#nav a[data-ico]').forEach((a) => a.insertAdjacentHTML('afterbegin', ic(a.dataset.ico)));
+document.querySelectorAll('#nav a[data-ico], .top a[data-ico]').forEach((a) => a.insertAdjacentHTML('afterbegin', ic(a.dataset.ico)));
 
 const linkWA = (texto, numero = CONFIG.whatsapp) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+
+/* ================= Temas de color ================= */
+const VARS_TEMA = ['Rosa', 'Menta', 'frambuesa', 'rosaclaro', 'crema', 'ciruela'];
+function aplicarTema(id) {
+  const t = CONFIG.temas[id] || CONFIG.temas.miplan;
+  VARS_TEMA.forEach((k) => document.documentElement.style.setProperty('--' + k, t[k]));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.crema);
+  try { localStorage.setItem('mp_tema', CONFIG.temas[id] ? id : 'miplan'); } catch (e) { /* sin espacio */ }
+}
+const col = (k) => getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim() || CONFIG.temas.miplan[k];
+try { aplicarTema(localStorage.getItem('mp_tema') || 'miplan'); } catch (e) { aplicarTema('miplan'); }
+
+/* ================= Productos y accesos ================= */
+const producto = (id) => CONFIG.productos.find((p) => p.id === id);
+const tieneAcceso = (id) => !!(S.perfil?.es_admin || S.accesos.has(id));
+const nombrePila = () => String(S.d?.perfil?.nombre || S.perfil?.nombre || '').trim().split(' ')[0];
+
+/* ================= Contraseñas con ojito ================= */
+const campoClave = (name, auto, etiqueta, ayuda = '') => `<label>${etiqueta}${ayuda ? `<small>${ayuda}</small>` : ''}</label>
+  <div class="clave"><input type="password" name="${name}" required minlength="8" autocomplete="${auto}"><button type="button" class="ojo" data-ojo aria-label="Mostrar contraseña">${ic('ojo')}</button></div>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ojo]');
+  if (!b) return;
+  const inp = b.parentElement.querySelector('input');
+  const ver = inp.type === 'password';
+  inp.type = ver ? 'text' : 'password';
+  b.innerHTML = ic(ver ? 'ojoNo' : 'ojo');
+  b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+});
+
+/* ================= Meti, la mascota ================= */
+const metiImg = (n) => `meti/${n}.webp`;
+const corto = (s, n = 90) => { const t = String(s || '').trim().replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+// Mensaje del día, armado con lo que la clienta escribió en "Prepárate para los días difíciles" y en su "para qué"
+function metiDiario() {
+  const nom = nombrePila();
+  const hola = nom ? `${nom}, ` : '';
+  if (!tieneAcceso('metas2027')) return { img: 'pulgar', titulo: 'Hola, soy Meti', texto: `${hola}estoy aquí para acompañarte a organizar tu vida, paso a paso. Mira las apps de MI PLAN y elige por dónde empezar.` };
+  if (!S.d) return { img: 'pulgar', titulo: 'Hola, soy Meti', texto: `${hola}¿registramos tu avance de hoy?` };
+  const activas = S.d.metas.filter((m) => !m.completada && m.titulo);
+  if (!activas.length) return { img: 'pensando', titulo: '¿Empezamos?', texto: `${hola}escribe tu primera meta y yo te ayudo a no soltarla.` };
+  const hoy = new Date();
+  const dia = Math.floor(Date.now() / 86400000);
+  const m = activas[dia % activas.length];
+  const wk = claveSemana(hoy);
+  const total = (m.acciones || []).length;
+  const hechas = (m.hechos?.[wk] || []).length;
+  const diaSemana = (hoy.getDay() + 6) % 7; // 0 = lunes
+  if (total && hechas === 0 && diaSemana >= 3 && m.planb) {
+    return { img: 'preocupada', titulo: 'Te extraño por aquí', texto: m.obstaculo ? `¿Apareció «${corto(m.obstaculo, 50)}»? Tu plan B era: ${corto(m.planb)}. Empieza por ahí, aunque sea poquito.` : `Esta semana va lenta en «${corto(m.titulo, 40)}». Tu plan B: ${corto(m.planb)}.` };
+  }
+  const op = [];
+  if (m.porque) op.push({ img: 'corazon', titulo: 'Recuerda tu para qué', texto: `${hola}empezaste «${corto(m.titulo, 40)}» porque: ${corto(m.porque)}` });
+  if (m.planb) op.push({ img: 'pensando', titulo: 'Tengo tu plan B', texto: m.obstaculo ? `Si hoy aparece «${corto(m.obstaculo, 45)}», ya sabes qué hacer: ${corto(m.planb)}` : `Si hoy cuesta, recuerda: ${corto(m.planb)}` });
+  if (m.recompensa) op.push({ img: 'emocionada', titulo: 'Cada check cuenta', texto: `Cada paso te acerca a celebrar con: ${corto(m.recompensa)}. ¿Marcamos el de hoy?` });
+  if (total) op.push(hechas >= total
+    ? { img: 'celebra', titulo: '¡Semana completa!', texto: `Ya hiciste todo lo de esta semana en «${corto(m.titulo, 40)}». Estoy orgullosa de ti.` }
+    : { img: 'salta', titulo: 'Tu semana va así', texto: `Llevas ${hechas} de ${total} acciones en «${corto(m.titulo, 40)}». ¡Vamos por una más!` });
+  op.push({ img: 'pulgar', titulo: 'Hola, soy Meti', texto: `${hola}2 minutos para registrar tu avance de hoy. Paso a paso también se llega.` });
+  return op[dia % op.length];
+}
+const metiCard = (msg, extra = '') => `<section class="meti-card">
+  <img src="${metiImg(msg.img)}" alt="Meti" width="96" height="96">
+  <div class="burbuja"><strong>${esc(msg.titulo)}</strong><p>${esc(msg.texto)}</p>${extra}</div>
+</section>`;
+
+function cerrarOverlay(el) { el.classList.add('saliendo'); setTimeout(() => el.remove(), 220); }
+function metiPopup({ img = 'celebra', titulo, texto, extra = '', boton = '¡Gracias, Meti!' }) {
+  const o = document.createElement('div');
+  o.className = 'overlay';
+  o.setAttribute('role', 'dialog');
+  o.setAttribute('aria-modal', 'true');
+  o.innerHTML = `<div class="popup"><img src="${metiImg(img)}" alt="Meti" class="popup-meti">
+    <h2>${esc(titulo)}</h2><p>${esc(texto)}</p>${extra}
+    <button class="btn bloque" data-cerrar>${esc(boton)}</button></div>`;
+  o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-cerrar]')) cerrarOverlay(o); });
+  document.body.appendChild(o);
+  o.querySelector('[data-cerrar]').focus();
+  return o;
+}
+
+// Celebración grande al lograr una meta: animación de Meti, confeti de la marca y su recompensa
+function celebrarMeta(m) {
+  const nom = nombrePila();
+  const formas = ['estrella', 'check', 'corazon', 'circulo'];
+  const colores = [col('Rosa'), col('Menta'), col('frambuesa'), col('ciruela')];
+  const confeti = Array.from({ length: 36 }, (_, k) => `<i class="confeti ${formas[k % 4]}" style="left:${(k * 37) % 100}%;--c:${colores[k % 4]};--d:${(k % 9) * 0.18}s;--x:${((k * 53) % 60) - 30}px;--r:${(k * 47) % 360}deg"></i>`).join('');
+  const o = document.createElement('div');
+  o.className = 'overlay celebracion';
+  o.setAttribute('role', 'dialog');
+  o.setAttribute('aria-modal', 'true');
+  o.innerHTML = `${confeti}<div class="popup">
+    <div class="video-meti"><video src="meti/logro.mp4" poster="meti/logro.jpg" autoplay muted playsinline preload="auto"></video></div>
+    <p class="mano">¡Lo lograste${nom ? ', ' + esc(nom) : ''}!</p>
+    <h2>${esc(m.titulo || 'Tu meta')}</h2>
+    ${m.recompensa ? `<p class="recompensa"><span class="etiqueta">Tu celebración</span>${esc(m.recompensa)}. ¡Hoy toca!</p>` : '<p>Date un gusto hoy: te lo ganaste.</p>'}
+    ${m.porque ? `<p class="suave">Empezaste porque: ${esc(corto(m.porque, 140))}</p>` : ''}
+    <div class="acciones"><button class="btn" style="flex:1" data-act="compartirLogro" data-arg="${m.id}">${ic('corazon')} Compartir mi logro</button><button class="btn borde" data-cerrar>Seguir</button></div>
+  </div>`;
+  o.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar]')) cerrarOverlay(o); });
+  const v = o.querySelector('video');
+  v.addEventListener('error', () => { v.parentElement.innerHTML = `<img src="${metiImg('trofeo')}" alt="Meti con un trofeo">`; });
+  document.body.appendChild(o);
+  v.play?.().catch(() => {});
+  navigator.vibrate?.([60, 40, 140]);
+}
+
+/* ================= Notificaciones diarias ================= */
+const soportaPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function b64aBytes(s) {
+  const p = '='.repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+async function suscripcionActual() {
+  if (!soportaPush()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function activarNotis(hora) {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('permiso');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(CONFIG.vapidPublica) });
+  const j = sub.toJSON();
+  const zona = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const { error } = await sb.from('suscripciones_push').upsert({ user_id: S.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, hora, zona }, { onConflict: 'endpoint' });
+  if (error) throw error;
+  try { localStorage.setItem('mp_notis', '1'); } catch (e) { /* nada */ }
+}
+async function desactivarNotis() {
+  const sub = await suscripcionActual();
+  if (sub) { await sb.from('suscripciones_push').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  try { localStorage.removeItem('mp_notis'); } catch (e) { /* nada */ }
+}
+const opcionesHora = (sel) => Array.from({ length: 17 }, (_, k) => k + 6).map((h) => `<option value="${h}" ${h === sel ? 'selected' : ''}>${h}:00</option>`).join('');
+
+async function pintarNotis() {
+  const box = document.getElementById('notisBox');
+  if (!box) return;
+  const calendario = `<button class="btn chico claro" data-act="icsDiario">${ic('calendario')} Recordatorio diario en mi calendario</button>`;
+  if (!soportaPush()) {
+    box.innerHTML = esIOS() && !instalada()
+      ? `<p>En iPhone, Meti solo puede avisarte si la app está instalada.</p><p class="suave">Toca Compartir → “Agregar a inicio”, abre MI PLAN desde el ícono y vuelve aquí.</p>${calendario}`
+      : `<p class="suave">Este navegador no permite notificaciones. Puedes usar el recordatorio de calendario.</p>${calendario}`;
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    box.innerHTML = `<p>Bloqueaste las notificaciones para MI PLAN.</p><p class="suave">Actívalas en la configuración de tu navegador o celular (Notificaciones → MI PLAN) y vuelve aquí.</p>${calendario}`;
+    return;
+  }
+  const sub = await suscripcionActual();
+  let fila = null;
+  if (sub) ({ data: fila } = await sb.from('suscripciones_push').select('hora').eq('endpoint', sub.endpoint).maybeSingle());
+  const hora = fila?.hora ?? 20;
+  box.innerHTML = fila
+    ? `<p class="fila"><span class="chip">Activas</span> Meti te escribe todos los días.</p>
+       <label>Hora del recordatorio</label><select id="horaNotis">${opcionesHora(hora)}</select>
+       <div class="acciones"><button class="btn chico" data-act="probarNotis">Enviarme una de prueba</button><button class="btn chico borde" data-act="desactivarNotis">Desactivar</button></div>`
+    : `<p>Meti te escribe una vez al día para recordarte registrar tu avance, con mensajes armados con tus propias metas.</p>
+       <label>¿A qué hora te viene mejor?</label><select id="horaNotis">${opcionesHora(hora)}</select>
+       <div class="acciones"><button class="btn" data-act="activarNotis">${ic('campana')} Activar recordatorios</button></div>
+       <p class="suave" style="margin-top:10px">¿Prefieres tu calendario?</p>${calendario}`;
+  const sel = document.getElementById('horaNotis');
+  if (fila && sel) sel.addEventListener('change', async () => {
+    const { error } = await sb.from('suscripciones_push').update({ hora: Number(sel.value) }).eq('endpoint', sub.endpoint);
+    toast(error ? 'No se pudo cambiar la hora' : `Listo: te escribo a las ${sel.value}:00`);
+  });
+}
+
+/* Compartir un logro como imagen */
+async function cargarBitmap(url) { return createImageBitmap(await (await fetch(url)).blob()); }
+function envolver(g, texto, maxW) {
+  const out = []; let l = '';
+  String(texto || '').split(/\s+/).forEach((p) => { const t = l ? l + ' ' + p : p; if (g.measureText(t).width > maxW && l) { out.push(l); l = p; } else l = t; });
+  if (l) out.push(l);
+  return out;
+}
+async function compartirImagen(canvas, nombre, titulo) {
+  const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+  const archivo = new File([blob], nombre, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], title: titulo }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Imagen descargada');
+}
+async function tarjetaLogro(m) {
+  await Promise.all(['700 120px Caveat', '800 60px Archivo', '600 30px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = col('crema'); g.fillRect(0, 0, W, H);
+  g.fillStyle = col('Menta'); g.beginPath(); g.ellipse(W / 2, 470, 330, 330, 0, 0, Math.PI * 2); g.fill();
+  [[150, 180, 36, 'Rosa'], [930, 260, 28, 'frambuesa'], [880, 640, 22, 'Menta'], [170, 620, 26, 'ciruela']].forEach(([x, y, r, k]) => destelloCanvas(g, x, y, r, col(k)));
+  try { const t = await cargarBitmap(metiImg('trofeo')); const h = 520, w = t.width * (h / t.height); g.drawImage(t, (W - w) / 2, 210, w, h); } catch (e) { /* sin imagen */ }
+  g.textAlign = 'center';
+  g.fillStyle = col('frambuesa'); g.font = '700 130px Caveat'; g.fillText('¡Lo logré!', W / 2, 880);
+  g.fillStyle = col('ciruela'); g.font = '800 64px Archivo';
+  envolver(g, m.titulo || 'Mi meta', W - 200).slice(0, 3).forEach((l, i) => g.fillText(l, W / 2, 980 + i * 72));
+  g.font = '600 30px Archivo'; g.fillStyle = col('ciruela');
+  g.fillText(`Meta lograda el ${fechaLarga(m.lograda_en || hoyISO())} de ${(m.lograda_en || hoyISO()).slice(0, 4)}`, W / 2, 1200);
+  try { const logo = await cargarBitmap('logo.png'); const lh = 80, lw = logo.width * (lh / logo.height); g.drawImage(logo, (W - lw) / 2, H - 120, lw, lh); } catch (e) { /* sin logo */ }
+  await compartirImagen(c, 'mi-logro-miplan.png', '¡Lo logré!');
+}
+function destelloCanvas(g, x, y, r, color) {
+  g.fillStyle = color; g.beginPath(); g.moveTo(x, y - r);
+  g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+}
 
 /* ================= Estado ================= */
 const AREAS_BASE = ['Salud y cuerpo', 'Finanzas', 'Familia', 'Pareja y amor', 'Trabajo o negocio', 'Crecimiento personal', 'Diversión y descanso', 'Espiritualidad'];
@@ -111,12 +337,12 @@ function datosIniciales() {
     metas: [],
     semanas: {},
     habitos: [],
-    vision: { guia: {}, items: [], plantilla: 'cuadricula' },
+    vision: { guia: {}, items: [], plantilla: 'collage' },
     revisiones: {},
   };
 }
 
-const S = { user: null, perfil: null, d: null, urls: {}, guardando: false, pendiente: false, ruta: '' };
+const S = { user: null, perfil: null, accesos: new Set(), d: null, urls: {}, guardando: false, pendiente: false, ruta: '' };
 
 /* ================= Guardado ================= */
 let tGuardar;
@@ -222,21 +448,183 @@ function progresoGeneral() {
 
 /* ================= Router ================= */
 const VISTAS = {};
+const RUTAS_METAS = new Set(['inicio', 'metas', 'meta', 'semana', 'vision', 'guia', 'mas', 'cierre', 'rueda', 'habitos', 'revisiones', 'revision', 'imprimir', 'bienvenida']);
+let cargandoMetas = null;
+const pantallaCargando = (t = 'Preparando tu espacio…') => `<div class="cargando"><img src="${metiImg('pulgar')}" alt="" width="90" class="latido"><p>${t}</p></div>`;
 function render() {
-  const [ruta, arg] = (location.hash.slice(1) || 'inicio').split('/');
+  let [ruta, arg] = (location.hash.slice(1) || 'apps').split('/');
+  if (ruta === 'ajustes') ruta = 'cuenta';
+  if (!VISTAS[ruta]) ruta = 'apps';
   S.ruta = ruta;
-  if (!S.d.perfil.listo && !['bienvenida', 'ajustes'].includes(ruta)) { location.replace('#bienvenida'); return; }
-  const vista = VISTAS[ruta] || VISTAS.inicio;
+  const enMetas = RUTAS_METAS.has(ruta);
+  document.body.classList.toggle('en-metas', enMetas);
+  if (enMetas) {
+    if (!tieneAcceso('metas2027')) { location.replace('#producto/metas2027'); return; }
+    if (!S.d) {
+      $nav.hidden = true;
+      $app.innerHTML = pantallaCargando('Abriendo tus metas…');
+      (cargandoMetas ||= cargarDatos().finally(() => { cargandoMetas = null; })).then(render);
+      return;
+    }
+    if (!S.d.perfil.listo && ruta !== 'bienvenida') { location.replace('#bienvenida'); return; }
+  }
+  const vista = VISTAS[ruta];
+  if (enMetas || ruta === 'apps') render._previa = location.hash || '#apps';
   const scroll = render._ruta === location.hash ? window.scrollY : 0;
   $app.innerHTML = vista(arg);
   render._ruta = location.hash;
   window.scrollTo(0, scroll);
-  const tab = { meta: 'metas', rueda: 'mas', cierre: 'mas', habitos: 'mas', revisiones: 'mas', revision: 'mas', imprimir: 'mas', admin: 'mas', ajustes: 'mas', guia: 'vision' }[ruta] || ruta;
+  const tab = { meta: 'metas', rueda: 'mas', cierre: 'mas', habitos: 'mas', revisiones: 'mas', revision: 'mas', imprimir: 'mas', guia: 'vision' }[ruta] || ruta;
   $nav.querySelectorAll('a').forEach((a) => a.classList.toggle('activo', a.dataset.tab === tab));
-  $nav.hidden = ruta === 'bienvenida';
+  $nav.hidden = !enMetas || ruta === 'bienvenida';
   if (VISTAS[ruta]?.despues) VISTAS[ruta].despues(arg);
 }
-window.addEventListener('hashchange', () => { if (S.d) render(); });
+window.addEventListener('hashchange', () => { if (S.user && !enRecuperacion) render(); });
+
+/* ================= Vista: Mis apps (inicio de MI PLAN) ================= */
+VISTAS.apps = () => {
+  const nom = nombrePila();
+  const tarjeta = (p) => {
+    const tiene = tieneAcceso(p.id);
+    if (tiene && p.disponible) return `<a class="tarjeta tarjeta-link app-card" href="${p.ruta}">${icono(p.icono, p.color)}<div><strong>${esc(p.nombre)}</strong><span class="suave">${esc(p.resumen)}</span></div><span class="chip">Abrir</span></a>`;
+    if (p.disponible) return `<a class="tarjeta tarjeta-link app-card" href="#producto/${p.id}">${icono(p.icono, p.color)}<div><strong>${esc(p.nombre)}</strong><span class="suave">${esc(p.resumen)}</span></div><span class="chip rosa">Ver</span></a>`;
+    return `<div class="tarjeta app-card proximamente">${icono(p.icono, p.color)}<div><strong>${esc(p.nombre)}</strong><span class="suave">${esc(p.resumen)}</span>
+      <button class="btn-link" data-act="avisame" data-arg="${p.id}">Avísame cuando salga</button></div><span class="chip rosa">Pronto</span></div>`;
+  };
+  const mias = CONFIG.productos.filter((p) => p.disponible && tieneAcceso(p.id));
+  const otras = CONFIG.productos.filter((p) => !(p.disponible && tieneAcceso(p.id)));
+  return `
+    <p class="mano">Hola${nom ? ', ' + esc(nom) : ''}</p>
+    <h1>Tu espacio MI PLAN</h1>
+    ${metiCard(metiDiario(), tieneAcceso('metas2027') ? '<a class="btn chico" href="#semana" style="margin-top:8px">Registrar mi avance</a>' : '')}
+    ${mias.length ? `<h2 class="subrayado">Mis apps</h2>${mias.map(tarjeta).join('')}` : ''}
+    <h2 class="subrayado">${mias.length ? 'Más apps de MI PLAN' : 'Apps de MI PLAN'}</h2>
+    ${otras.map(tarjeta).join('')}
+    ${comunidad('Únete a la comunidad MI PLAN')}`;
+};
+
+/* ================= Vista: detalle de una app (para comprarla) ================= */
+VISTAS.producto = (id) => {
+  const p = producto(id);
+  if (!p) return VISTAS.apps();
+  if (tieneAcceso(p.id) && p.disponible) { setTimeout(() => location.replace(p.ruta), 0); return pantallaCargando(); }
+  return `
+    <a href="#apps" class="btn-link">← Mis apps</a>
+    <section class="heroe producto-heroe">
+      <img src="${metiImg('emocionada')}" alt="Meti" class="producto-meti">
+      <span class="etiqueta">App de MI PLAN</span>
+      <h1>${esc(p.nombre)}</h1>
+      <p>${esc(p.resumen)}</p>
+    </section>
+    ${p.incluye ? `<div class="tarjeta"><h3>Lo que incluye</h3>${p.incluye.map((x) => `<p class="fila" style="align-items:flex-start">${icono('check', 'menta', true)}<span>${esc(x)}</span></p>`).join('')}</div>` : ''}
+    ${p.disponible
+      ? `<button class="btn bloque" data-act="quiero" data-arg="${p.id}">${ic('chat')} La quiero</button>
+         <p class="suave centro" style="margin-top:10px">Te escribimos por WhatsApp para completar tu compra. Apenas la confirmes, activamos la app en esta misma cuenta.</p>`
+      : `<button class="btn bloque claro" data-act="avisame" data-arg="${p.id}">Avísame cuando salga</button>`}`;
+};
+
+/* ================= Vista: Mi cuenta ================= */
+VISTAS.cuenta = () => {
+  const temaActual = (() => { try { return localStorage.getItem('mp_tema') || 'miplan'; } catch (e) { return 'miplan'; } })();
+  return `
+  <a href="${render._previa || '#apps'}" class="btn-link">← Volver</a>
+  <h1>Mi cuenta</h1>
+  <div class="tarjeta">
+    <p><strong>Correo:</strong> ${esc(S.user.email)}</p>
+    <label>Mi nombre</label><input type="text" id="nombreCuenta" value="${esc(S.perfil?.nombre || '')}" maxlength="40" autocomplete="given-name">
+  </div>
+  <div class="tarjeta">
+    <h3>Colores de mi app</h3>
+    <p class="suave">Elige los colores que más te gusten. El logo de MI PLAN se mantiene.</p>
+    <div class="temas">${Object.entries(CONFIG.temas).map(([id, t]) => `<button class="tema ${id === temaActual ? 'on' : ''}" data-act="tema" data-arg="${id}" aria-pressed="${id === temaActual}">
+      <span class="muestra"><i style="background:${t.Rosa}"></i><i style="background:${t.Menta}"></i><i style="background:${t.frambuesa}"></i></span>${esc(t.nombre)}</button>`).join('')}</div>
+  </div>
+  <div class="tarjeta" id="notis">
+    <div class="fila"><img src="${metiImg('pulgar')}" alt="" width="56"><h3 style="margin:0">Recordatorios de Meti</h3></div>
+    <div id="notisBox"><p class="suave">Revisando…</p></div>
+  </div>
+  <form class="tarjeta" id="formCambioClave">
+    <h3>Cambiar contraseña</h3>
+    ${campoClave('pass', 'new-password', 'Nueva contraseña', 'Mínimo 8 caracteres')}
+    <p class="error" id="errCambio"></p>
+    <button class="btn chico oscuro">Guardar contraseña</button>
+  </form>
+  <div class="tarjeta">
+    <h3>Instalar en mi celular</h3>
+    <p class="suave"><strong>Android (Chrome):</strong> menú ⋮ → “Instalar app” o “Agregar a la pantalla principal”.<br><strong>iPhone (Safari):</strong> botón Compartir → “Agregar a inicio”.</p>
+  </div>
+  ${S.perfil?.es_admin ? `<a class="tarjeta tarjeta-link fila" href="#admin">${icono('corona', 'ciruela')}<div><strong>Panel MI PLAN</strong><br><span class="suave">Dar acceso a las apps y ayudar a las clientas</span></div></a>` : ''}
+  <button class="btn borde bloque" data-act="salir">${ic('salir')} Cerrar sesión</button>`;
+};
+VISTAS.cuenta.despues = () => {
+  pintarNotis();
+  const nom = document.getElementById('nombreCuenta');
+  let t;
+  nom.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      const { error } = await sb.rpc('guardar_preferencias', { nuevo_nombre: nom.value, nuevo_tema: null });
+      if (!error) { S.perfil.nombre = nom.value.trim(); if (S.d) { S.d.perfil.nombre = nom.value.trim(); cambio(); } $guardado.textContent = 'Guardado'; }
+    }, 800);
+  });
+  document.getElementById('formCambioClave').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pass = String(new FormData(e.target).get('pass') || '');
+    const err = document.getElementById('errCambio');
+    if (pass.length < 8) { err.textContent = 'Mínimo 8 caracteres.'; return; }
+    const { error } = await sb.auth.updateUser({ password: pass });
+    if (error) { err.textContent = error.message.includes('different') ? 'Usa una contraseña distinta a la anterior.' : error.message; return; }
+    err.textContent = ''; e.target.reset(); toast('Contraseña actualizada');
+  });
+};
+
+/* ================= Vista: Panel MI PLAN (administradoras) ================= */
+const FILTROS_ADMIN = { todas: 'Todas', sinapp: 'Sin app', metas2027: 'Con Metas', suspendidas: 'Suspendidas' };
+VISTAS.admin = () => `<a href="#cuenta" class="btn-link">← Mi cuenta</a><h1>Panel MI PLAN</h1>
+  <div class="tabs tabs-scroll">${Object.entries(FILTROS_ADMIN).map(([k, t]) => `<button data-act="filtroAdmin" data-arg="${k}" class="${(S.filtro || 'todas') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <input type="text" id="buscarAdmin" placeholder="Buscar por correo, nombre o WhatsApp" style="margin:8px 0">
+  <div class="tarjeta tabla-admin" id="listaAdmin"><p class="suave">Cargando…</p></div>`;
+VISTAS.admin.despues = async () => {
+  if (!S.perfil?.es_admin) { location.hash = '#apps'; return; }
+  const filtro = S.filtro || 'todas';
+  const [{ data, error }, { data: acc }] = await Promise.all([
+    sb.from('profiles').select('id,email,nombre,whatsapp,estado,es_admin,creado_en').order('creado_en', { ascending: false }).limit(1000),
+    sb.from('accesos').select('user_id,producto_id'),
+  ]);
+  const cont = document.getElementById('listaAdmin');
+  if (!cont) return;
+  if (error) { cont.innerHTML = `<p class="error">No se pudo cargar: ${esc(error.message)}</p>`; return; }
+  const accesos = {};
+  (acc || []).forEach((a) => { (accesos[a.user_id] ||= new Set()).add(a.producto_id); });
+  S.adminDatos = Object.fromEntries((data || []).map((c) => [c.id, c]));
+  const disponibles = CONFIG.productos.filter((p) => p.disponible);
+  const pasa = (c) => {
+    const a = accesos[c.id] || new Set();
+    if (filtro === 'suspendidas') return c.estado === 'suspendida';
+    if (filtro === 'sinapp') return !a.size && !c.es_admin && c.estado !== 'suspendida';
+    if (filtro === 'todas') return true;
+    return a.has(filtro);
+  };
+  const pintar = (q = '') => {
+    const lista = (data || []).filter(pasa).filter((c) => !q || `${c.email} ${c.nombre || ''} ${c.whatsapp || ''}`.toLowerCase().includes(q.toLowerCase()));
+    cont.innerHTML = lista.length ? `<p class="suave">${lista.length} cuenta(s)</p>` + lista.map((c) => {
+      const a = accesos[c.id] || new Set();
+      return `<div class="cli">
+        <div class="fila entre"><strong>${esc(c.nombre || 'Sin nombre')}</strong>${c.es_admin ? '<span class="chip estado-activa">Admin</span>' : c.estado === 'suspendida' ? '<span class="chip estado-suspendida">Suspendida</span>' : ''}</div>
+        <div class="suave">${esc(c.email)}<br>Registro: ${new Date(c.creado_en).toLocaleDateString('es')}${c.whatsapp ? ` · <a href="${esc(linkWA(`¡Hola ${c.nombre || ''}! Te escribimos de MI PLAN`, String(c.whatsapp).replace(/\D/g, '')))}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>` : ''}</div>
+        <div class="fila" style="flex-wrap:wrap;margin-top:6px">${disponibles.map((p) => a.has(p.id) ? `<span class="chip">${esc(p.nombre)}</span>` : '').join('')}</div>
+        <div class="acciones" style="margin-top:8px">
+          ${disponibles.map((p) => a.has(p.id)
+            ? `<button class="btn chico borde" data-act="acceso" data-arg="${c.id}:${p.id}:0">Quitar ${esc(p.nombre.split(' ')[0])}</button>`
+            : `<button class="btn chico" data-act="acceso" data-arg="${c.id}:${p.id}:1">${ic('check')} Activar ${esc(p.nombre.split(' ')[0])}</button>`).join('')}
+          <button class="btn chico claro" data-act="claveTemporal" data-arg="${c.id}">Clave temporal</button>
+          ${c.es_admin ? '' : c.estado === 'suspendida' ? `<button class="btn chico claro" data-act="estado" data-arg="${c.id}:activa">Reactivar</button>` : `<button class="btn-link" data-act="estado" data-arg="${c.id}:suspendida">Suspender</button>`}
+        </div></div>`;
+    }).join('') : '<p class="suave">No hay cuentas en este filtro.</p>';
+  };
+  pintar();
+  document.getElementById('buscarAdmin').addEventListener('input', (e) => pintar(e.target.value));
+};
 
 /* ================= Vista: Bienvenida ================= */
 VISTAS.bienvenida = () => {
@@ -289,6 +677,9 @@ VISTAS.inicio = () => {
       <svg class="onda" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 60 4, 120 34, 200 18 S 330 2, 400 20 L400 34 L0 34 Z" fill="currentColor"/></svg>
     </section>
 
+    ${metiCard(metiDiario())}
+    ${(() => { try { return localStorage.getItem('mp_notis'); } catch (e) { return '1'; } })() ? '' : `<a class="tarjeta tarjeta-link fila" href="#cuenta">${icono('campana', 'frambuesa')}<div><strong>¿Quieres que Meti te recuerde cada día?</strong><br><span class="suave">Activa los recordatorios diarios en 1 minuto</span></div></a>`}
+
     <section class="rejilla">
       <a class="tarjeta tarjeta-link rosa" href="#metas"><div class="num-grande">${Math.round(pg)}%</div><p class="suave" style="margin:.4rem 0">avance del año</p>${barra(pg)}</a>
       <a class="tarjeta tarjeta-link verde" href="#semana"><div class="num-grande">${hechas}/${total}</div><p class="suave" style="margin:.4rem 0">acciones esta semana</p>${barra(total ? (hechas / total) * 100 : 0)}</a>
@@ -323,11 +714,11 @@ VISTAS.cierre = () => `
 function ruedaSVG(valores, areas, comparar) {
   const n = areas.length, cx = 180, cy = 180, r = 130;
   const pt = (i, v) => { const a = (Math.PI * 2 * i) / n - Math.PI / 2; return [cx + Math.cos(a) * r * (v / 10), cy + Math.sin(a) * r * (v / 10)]; };
-  const anillos = [2, 4, 6, 8, 10].map((v) => `<polygon points="${areas.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="#EBD9E0"/>`).join('');
-  const ejes = areas.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 10)[0]}" y2="${pt(i, 10)[1]}" stroke="#EBD9E0"/>`).join('');
+  const anillos = [2, 4, 6, 8, 10].map((v) => `<polygon points="${areas.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="var(--linea)"/>`).join('');
+  const ejes = areas.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 10)[0]}" y2="${pt(i, 10)[1]}" stroke="var(--linea)"/>`).join('');
   const poli = (vals, color, op) => `<polygon points="${areas.map((a, i) => pt(i, vals[a] || 0).join(',')).join(' ')}" fill="${color}" fill-opacity="${op}" stroke="${color}" stroke-width="2"/>`;
-  const etiquetas = areas.map((a, i) => { const [x, y] = pt(i, 12.2); return `<text x="${x}" y="${y}" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#542638" font-family="Archivo, sans-serif" font-weight="600">${esc(a.split(' ')[0])}</text>`; }).join('');
-  return `<svg class="rueda-svg" viewBox="0 0 360 360" role="img" aria-label="Rueda de la vida">${anillos}${ejes}${comparar ? poli(comparar, '#AAD5BC', .35) : ''}${poli(valores, '#EC7DA6', .35)}${etiquetas}</svg>`;
+  const etiquetas = areas.map((a, i) => { const [x, y] = pt(i, 12.2); return `<text x="${x}" y="${y}" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="${col('ciruela')}" font-family="Archivo, sans-serif" font-weight="600">${esc(a.split(' ')[0])}</text>`; }).join('');
+  return `<svg class="rueda-svg" viewBox="0 0 360 360" role="img" aria-label="Rueda de la vida">${anillos}${ejes}${comparar ? poli(comparar, col('Menta'), .45) : ''}${poli(valores, col('Rosa'), .4)}${etiquetas}</svg>`;
 }
 VISTAS.rueda = () => {
   if (!S.d.rueda.length) S.d.rueda.push({ fecha: hoyISO(), nota: '', valores: {} });
@@ -367,7 +758,7 @@ VISTAS.metas = () => {
   return `
     <p class="mano">Pocas metas, bien hechas</p>
     <h1>Mis metas ${ANIO}</h1>
-    <p>Te recomendamos entre 3 y ${CONFIG.maxMetas}. Cada una se divide sola en meses y acciones semanales.</p>
+    <p>Puedes tener hasta ${CONFIG.maxMetas}. Te recomendamos empezar con 3 a 5: cada una se divide sola en meses y acciones semanales.</p>
     ${ms.map((m, i) => `<a class="tarjeta tarjeta-link" href="#meta/${m.id}">
         <div class="fila entre"><span class="chip">${esc(m.area || 'Sin área')}</span>${m.completada ? '<span class="chip">¡Lograda!</span>' : `<span class="chip rosa">${Math.round(progresoMeta(m))}%</span>`}</div>
         <h3 style="margin-top:8px">${i + 1}. ${esc(m.titulo || 'Meta sin título')}</h3>
@@ -436,9 +827,10 @@ VISTAS.meta = (id) => {
       ${campo(b + '.recompensa', '¿Cómo voy a celebrar cuando lo logre?')}
     </section>
 
-    <section class="tarjeta ${m.completada ? 'verde' : ''}">
-      <label class="check"><input type="checkbox" data-bind="${b}.completada" data-rerender="1" ${m.completada ? 'checked' : ''}><span>¡Logré esta meta!</span></label>
-    </section>
+    ${m.completada
+      ? `<section class="tarjeta verde logro-hecho"><img src="${metiImg('trofeo')}" alt="" width="84"><div><strong>¡Meta lograda${m.lograda_en ? ' el ' + fechaLarga(m.lograda_en) : ''}!</strong>
+          <div class="acciones" style="margin-top:6px"><button class="btn chico oscuro" data-act="verCelebracion" data-arg="${m.id}">Ver mi celebración</button><button class="btn chico" data-act="compartirLogro" data-arg="${m.id}">Compartir</button><button class="btn-link" data-act="desmarcarLograda" data-arg="${m.id}">Desmarcar</button></div></div></section>`
+      : `<section class="tarjeta lograr"><p class="suave">¿Ya llegaste? Márcala y Meti te prepara una celebración.</p><button class="btn bloque" data-act="lograrMeta" data-arg="${m.id}">${ic('estrella')} ¡Logré esta meta!</button></section>`}
 
     <div class="acciones"><a class="btn" style="flex:1" href="#semana">Ir a mi semana</a><button class="btn borde" data-act="borrarMeta" data-arg="${m.id}">Eliminar</button></div>
   `;
@@ -479,7 +871,7 @@ VISTAS.semana = (arg) => {
       <div class="fila entre"><div class="fila">${icono('flor', 'ciruela', true)}<h3 style="margin:0">Mis hábitos</h3></div><a class="btn-link" href="#habitos" style="color:var(--ciruela)">Editar</a></div>
       ${S.d.habitos.length ? S.d.habitos.map((h, i) => `<div style="margin:10px 0"><strong>${esc(h.nombre)}</strong>
         <div class="habito-dias">${dias.map((f, k) => `<div class="dia">${DIAS[k]}<button class="${h.dias?.[f] ? 'on' : ''}" data-act="toggleHabito" data-arg="${i}:${f}" aria-label="${esc(h.nombre)} ${f}" ${f > hoy ? 'disabled style="opacity:.4"' : ''}>${h.dias?.[f] ? ic('check') : ''}</button></div>`).join('')}</div></div>`).join('')
-        : '<p class="suave">Agrega hasta 5 hábitos pequeños que te acerquen a tus metas.</p><a class="btn chico oscuro" href="#habitos">Agregar hábitos</a>'}
+        : `<p class="suave">Agrega hasta ${CONFIG.maxHabitos} hábitos pequeños que te acerquen a tus metas.</p><a class="btn chico oscuro" href="#habitos">Agregar hábitos</a>`}
     </section>
 
     <section class="tarjeta">
@@ -497,7 +889,7 @@ VISTAS.habitos = () => `
       const dias = Object.values(h.dias || {}).filter(Boolean).length;
       return `<div class="fila" style="margin-bottom:8px"><input type="text" data-bind="habitos.${i}.nombre" value="${esc(h.nombre)}" maxlength="50"><span class="chip">${dias} días</span><button class="btn-x" data-act="quitarHabito" data-arg="${i}" aria-label="Quitar hábito">×</button></div>`;
     }).join('') || '<p class="suave">Aún no tienes hábitos.</p>'}
-    ${S.d.habitos.length < 5 ? `<button class="btn chico claro" data-act="nuevoHabito">+ Agregar hábito</button>` : ''}
+    ${S.d.habitos.length < CONFIG.maxHabitos ? `<button class="btn chico claro" data-act="nuevoHabito">+ Agregar hábito (${S.d.habitos.length}/${CONFIG.maxHabitos})</button>` : `<p class="suave">Llegaste a ${CONFIG.maxHabitos} hábitos. ¡Con eso tienes de sobra!</p>`}
     <div class="sugerencias">${['Tomar 2 litros de agua', 'Caminar 20 min', 'Leer 10 páginas', 'Anotar mis gastos', 'Dormir antes de las 11', 'Orar o meditar 5 min'].map((s) => `<button data-act="sugerirHabito" data-arg="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>
   </div>
   <a class="btn bloque" href="#semana">Marcar en mi semana</a>`;
@@ -555,12 +947,13 @@ VISTAS.vision = () => {
         <select data-bind="vision.plantilla" data-rerender="1" style="width:auto">
           <option value="cuadricula" ${v.plantilla === 'cuadricula' ? 'selected' : ''}>Cuadrícula</option>
           <option value="mosaico" ${v.plantilla === 'mosaico' ? 'selected' : ''}>Mosaico</option>
+          <option value="collage" ${v.plantilla === 'collage' ? 'selected' : ''}>Collage</option>
         </select></div>
-      <div class="tablero ${v.plantilla === 'mosaico' ? 'mosaico' : ''}" style="margin-top:12px" id="tablero">
+      ${v.plantilla === 'collage' ? tableroCollage(v) : `<div class="tablero ${v.plantilla === 'mosaico' ? 'mosaico' : ''}" style="margin-top:12px" id="tablero">
         ${v.items.map((it, i) => it.tipo === 'img'
           ? `<div class="item"><img data-path="${esc(it.path)}" alt="Imagen de mi vision board" loading="lazy"><button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar foto">×</button></div>`
           : `<div class="item frase ${['', 'v', 'c'][i % 3]}">${esc(it.texto)}<button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar frase">×</button></div>`).join('')}
-      </div>
+      </div>`}
       ${!v.items.length ? '<p class="suave centro" style="margin-top:12px">Tu tablero está vacío. Agrega fotos y frases aquí abajo.</p>' : ''}
     </div>
 
@@ -580,6 +973,21 @@ VISTAS.vision = () => {
     </div>` : ''}
   `;
 };
+// Collage orgánico: fotos tipo polaroid con cinta, notas de papel y frases escritas a mano
+const azarDe = (id, n = 1) => { let h = 2166136261; for (const ch of String(id) + n) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
+const giro = (id) => ((azarDe(id) * 7) - 3.5).toFixed(1);
+function tableroCollage(v) {
+  return `<div class="tablero-collage" id="tablero">
+    <div class="c-titulo" style="--rot:-1.5deg"><small>Mi vida soñada</small><span class="c-vb">Vision Board</span><b>${ANIO}</b><p>${S.d.perfil.palabra ? 'Mi palabra: ' + esc(S.d.perfil.palabra) : 'Estoy construyendo la vida que quiero.'}</p></div>
+    ${v.items.map((it, i) => it.tipo === 'img'
+      ? `<figure class="polaroid" style="--rot:${giro(it.id)}deg"><span class="cinta ${i % 2 ? 'menta' : ''}"></span><img data-path="${esc(it.path)}" alt="Imagen de mi vision board" loading="lazy">
+          <figcaption><input type="text" data-bind="vision.items.${i}.texto" value="${esc(it.texto || '')}" maxlength="30" placeholder="Escribe una frase" aria-label="Frase de la foto"></figcaption>
+          <button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar foto">×</button></figure>`
+      : `<div class="nota-papel ${['', 'menta', 'rosa'][i % 3]}" style="--rot:${giro(it.id)}deg"><span class="cinta ${i % 2 ? '' : 'menta'}"></span>${esc(it.texto)}<button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar frase">×</button></div>`).join('')}
+  </div>
+  <p class="suave centro" style="margin-top:10px">Escribe una frase corta debajo de cada foto: así se verá en tu imagen.</p>`;
+}
+
 VISTAS.vision.despues = async () => {
   const inp = document.getElementById('subirFotos');
   if (inp) inp.addEventListener('change', (e) => subirFotos([...e.target.files]));
@@ -638,15 +1046,15 @@ async function exportarVB(formato) {
   const H = formato === 'hoja' ? 1754 : 1920;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#FFF8F4'; g.fillRect(0, 0, W, H);
+  g.fillStyle = col('crema'); g.fillRect(0, 0, W, H);
   const items = S.d.vision.items;
   const top = formato === 'hoja' ? 230 : 330, pie = 110, m = 40, gap = 20;
   g.textAlign = 'center';
-  g.fillStyle = '#EC7DA6'; g.font = '700 110px Caveat'; g.fillText(`Mi ${ANIO}`, W / 2, top - 150);
-  if (S.d.perfil.palabra) { g.fillStyle = '#542638'; g.font = '800 56px Archivo'; g.fillText(S.d.perfil.palabra.toUpperCase(), W / 2, top - 60); }
+  g.fillStyle = col('Rosa'); g.font = '700 110px Caveat'; g.fillText(`Mi ${ANIO}`, W / 2, top - 150);
+  if (S.d.perfil.palabra) { g.fillStyle = col('ciruela'); g.font = '800 56px Archivo'; g.fillText(S.d.perfil.palabra.toUpperCase(), W / 2, top - 60); }
 
   const destello = (x, y, rr, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(x, y - rr); g.quadraticCurveTo(x, y, x + rr, y); g.quadraticCurveTo(x, y, x, y + rr); g.quadraticCurveTo(x, y, x - rr, y); g.quadraticCurveTo(x, y, x, y - rr); g.fill(); };
-  destello(W * 0.18, top - 190, 34, '#AAD5BC'); destello(W * 0.84, top - 120, 26, '#EC7DA6'); destello(W * 0.12, top - 80, 16, '#542638');
+  destello(W * 0.18, top - 190, 34, col('Menta')); destello(W * 0.84, top - 120, 26, col('Rosa')); destello(W * 0.12, top - 80, 16, col('ciruela'));
 
   // Distribución de celdas
   const rects = [];
@@ -681,11 +1089,11 @@ async function exportarVB(formato) {
         const s = Math.max(r.w / bmp.width, r.h / bmp.height);
         const iw = bmp.width * s, ih = bmp.height * s;
         g.drawImage(bmp, r.x + (r.w - iw) / 2, r.y + (r.h - ih) / 2, iw, ih);
-      } catch (e) { g.fillStyle = '#F8DCE7'; g.fillRect(r.x, r.y, r.w, r.h); }
+      } catch (e) { g.fillStyle = col('rosaclaro'); g.fillRect(r.x, r.y, r.w, r.h); }
     } else {
-      const fondoFrase = ['#F8DCE7', '#AAD5BC', '#542638'][r.idx % 3];
-      g.fillStyle = fondoFrase; g.fillRect(r.x, r.y, r.w, r.h);
-      g.fillStyle = fondoFrase === '#542638' ? '#FFFFFF' : '#542638';
+      const oscuro = r.idx % 3 === 2;
+      g.fillStyle = [col('rosaclaro'), col('Menta'), col('ciruela')][r.idx % 3]; g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = oscuro ? '#FFFFFF' : col('ciruela');
       let tam = Math.min(96, r.w / 6);
       g.font = `700 ${tam}px Caveat`;
       const palabras = String(it.texto || '').split(' ');
@@ -713,6 +1121,172 @@ async function exportarVB(formato) {
   a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Imagen descargada');
+}
+
+/* Exportar vision board estilo collage orgánico (polaroids, cinta, notas de papel) */
+async function exportarCollage(formato) {
+  toast('Armando tu collage…');
+  await Promise.all(['700 80px Caveat', '800 60px Archivo', '600 26px Archivo', 'italic 400 26px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));
+  const W = formato === 'hoja' ? 1240 : 1080;
+  const H = formato === 'hoja' ? 1754 : 1920;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const C = { crema: col('crema'), ciruela: col('ciruela'), Rosa: col('Rosa'), Menta: col('Menta'), rosaclaro: col('rosaclaro'), frambuesa: col('frambuesa') };
+  const papel = '#F6EEE6';
+  const alfa = (hex, a) => { const n = parseInt(hex.replace('#', ''), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+
+  // Fondo con textura de papel
+  g.fillStyle = C.crema; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(84,38,56,${0.012 + azarDe('p', k) * 0.02})`; g.fillRect(azarDe('x', k) * W, azarDe('y', k) * H, 2, 2); }
+
+  // Encabezado
+  g.textAlign = 'center'; g.fillStyle = C.ciruela;
+  g.font = '600 24px Archivo'; espaciado(g, 'VISUALIZA · PLANEA · ACTÚA', W / 2, 62, 6);
+  g.font = '700 46px Caveat'; g.fillText('hazlo realidad', W / 2, 112);
+
+  // Tarjeta central de título (papel rasgado, ligeramente girado)
+  const tw = Math.min(620, W * 0.6), th = 300, tx = (W - tw) / 2, ty = 150;
+  g.save(); g.translate(W / 2, ty + th / 2); g.rotate(-0.015);
+  g.shadowColor = 'rgba(84,38,56,.18)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
+  g.fillStyle = papel; papelRasgado(g, -tw / 2, -th / 2, tw, th, 'titulo'); g.fill();
+  g.shadowColor = 'transparent';
+  g.fillStyle = C.ciruela; g.font = '600 22px Archivo'; espaciado(g, 'MI VIDA SOÑADA', 0, -th / 2 + 58, 5);
+  g.font = '700 108px Caveat'; g.fillText('Vision Board', 0, -th / 2 + 160);
+  g.fillStyle = C.rosaclaro; redondeado(g, -70, -th / 2 + 186, 140, 46, 23); g.fill();
+  g.fillStyle = C.ciruela; g.font = '800 30px Archivo'; g.fillText(String(ANIO), 0, -th / 2 + 219);
+  g.font = 'italic 400 24px Archivo';
+  g.fillText(S.d.perfil.palabra ? `Mi palabra: ${S.d.perfil.palabra}` : 'Estoy construyendo la vida que quiero.', 0, -th / 2 + 272);
+  g.restore();
+  cinta(g, W / 2 - 40, ty - 8, 120, 30, -0.05, alfa(C.Rosa, 0.55));
+
+  // Medir piezas
+  const items = S.d.vision.items;
+  const cols = S.d.vision.items.length <= 4 ? 2 : 3, pad = 46, gap = 30;
+  const colW = (W - pad * 2 - gap * (cols - 1)) / cols;
+  const paths = items.filter((x) => x.tipo === 'img').map((x) => x.path);
+  const urls = paths.length ? await urlsFirmadas(paths) : [];
+  const bitmaps = {};
+  await Promise.all(paths.map(async (pth, i) => { try { bitmaps[pth] = await cargarBitmap(urls[i]); } catch (e) { /* sin foto */ } }));
+  g.font = '700 40px Caveat';
+  const piezas = items.map((it) => {
+    if (it.tipo === 'img') {
+      const bmp = bitmaps[it.path];
+      const fw = colW - 24;
+      const fh = bmp ? Math.max(fw * 0.72, Math.min(fw * 1.3, fw * (bmp.height / bmp.width))) : fw;
+      return { it, bmp, fw, fh, h: fh + 24 + 18 + (it.texto ? 46 : 0) };
+    }
+    const lineas = envolver(g, it.texto, colW - 60);
+    return { it, lineas, h: 70 + lineas.length * 44 };
+  });
+
+  // Distribución tipo masonry (cada pieza va a la columna más baja)
+  const inicioY = ty + th + 60, pie = 150, disponible = H - inicioY - pie;
+  const alturas = Array(cols).fill(0);
+  const pos = piezas.map((pz) => {
+    const k = alturas.indexOf(Math.min(...alturas));
+    const p0 = { pz, x: pad + k * (colW + gap), y: alturas[k] };
+    alturas[k] += pz.h + gap;
+    return p0;
+  });
+  const alto = Math.max(...alturas, 1);
+  const escala = Math.min(1, disponible / alto);
+
+  g.save();
+  g.translate((W - W * escala) / 2, inicioY + Math.max(0, (disponible - alto) / 2 - 20));
+  g.scale(escala, escala);
+  pos.forEach(({ pz, x, y }, i) => {
+    const rotar = (azarDe(pz.it.id) * 6 - 3) * Math.PI / 180;
+    const ancho = colW, cx = x + ancho / 2, cy = y + pz.h / 2;
+    g.save(); g.translate(cx, cy); g.rotate(rotar);
+    g.shadowColor = 'rgba(84,38,56,.2)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+    if (pz.it.tipo === 'img') {
+      const alturaFoto = pz.fh + 24 + 18;
+      g.fillStyle = '#FFFFFF'; g.fillRect(-ancho / 2, -pz.h / 2, ancho, alturaFoto);
+      g.shadowColor = 'transparent';
+      const fx = -ancho / 2 + 12, fy = -pz.h / 2 + 12;
+      if (pz.bmp) {
+        g.save(); g.beginPath(); g.rect(fx, fy, pz.fw, pz.fh); g.clip();
+        const s = Math.max(pz.fw / pz.bmp.width, pz.fh / pz.bmp.height);
+        g.drawImage(pz.bmp, fx + (pz.fw - pz.bmp.width * s) / 2, fy + (pz.fh - pz.bmp.height * s) / 2, pz.bmp.width * s, pz.bmp.height * s);
+        g.restore();
+      } else { g.fillStyle = C.rosaclaro; g.fillRect(fx, fy, pz.fw, pz.fh); }
+      if (pz.it.texto) {
+        g.font = '700 34px Caveat';
+        const txt = corto(pz.it.texto, 30), tw = g.measureText(txt).width;
+        const ly = -pz.h / 2 + alturaFoto - 14, lw = Math.min(ancho - 16, tw + 64);
+        g.save(); g.rotate(-rotar * 0.6);
+        g.shadowColor = 'rgba(84,38,56,.15)'; g.shadowBlur = 8;
+        g.fillStyle = papel; papelRasgado(g, -lw / 2, ly, lw, 58, pz.it.id); g.fill();
+        g.shadowColor = 'transparent';
+        g.fillStyle = C.ciruela; g.font = '700 34px Caveat'; g.textAlign = 'center';
+        g.fillText(txt, -10, ly + 39);
+        corazon(g, Math.min(-10 + tw / 2 + 18, lw / 2 - 12), ly + 28, 8, C.frambuesa);
+        g.restore();
+      }
+      cinta(g, -45, -pz.h / 2 - 12, 90, 26, (azarDe(pz.it.id, 2) - 0.5) * 0.3, alfa(i % 2 ? C.Menta : C.Rosa, 0.6), true);
+    } else {
+      const fondos = [C.rosaclaro, alfa(C.Menta, 0.55), papel];
+      g.fillStyle = fondos[i % 3]; papelRasgado(g, -ancho / 2, -pz.h / 2, ancho, pz.h, pz.it.id); g.fill();
+      g.shadowColor = 'transparent';
+      g.fillStyle = C.ciruela; g.font = '700 40px Caveat'; g.textAlign = 'center';
+      pz.lineas.forEach((l, n) => g.fillText(l, 0, -pz.h / 2 + 52 + n * 44));
+      corazon(g, 0, pz.h / 2 - 16, 7, C.frambuesa);
+      cinta(g, -40, -pz.h / 2 - 12, 80, 24, (azarDe(pz.it.id, 3) - 0.5) * 0.4, alfa(i % 2 ? C.Rosa : C.Menta, 0.6), true);
+    }
+    g.restore();
+  });
+  g.restore();
+
+  // Destellos y estrellas en los márgenes
+  [[60, 300, 20, C.Menta], [W - 70, 250, 26, C.Rosa], [W - 24, 980, 14, C.ciruela], [24, 1200, 14, C.Rosa], [W - 26, H - 330, 16, C.Menta]].forEach(([x, y, r, cl]) => destelloCanvas(g, x, Math.min(y, H - 200), r, cl));
+  estrellaContorno(g, 26, 470, 12, C.ciruela); estrellaContorno(g, W - 24, 1500, 11, C.ciruela);
+
+  // Pie
+  g.textAlign = 'center'; g.fillStyle = C.ciruela; g.font = '600 22px Archivo';
+  espaciado(g, 'ENFOCA  |  CREE  |  PLANEA  |  ACTÚA  |  LOGRA', W / 2, H - 92, 3);
+  try { const logo = await cargarBitmap('logo.png'); const lh = 52, lw = logo.width * (lh / logo.height); g.drawImage(logo, (W - lw) / 2, H - 70, lw, lh); } catch (e) { /* sin logo */ }
+
+  await compartirImagen(c, `vision-board-${ANIO}${formato === 'hoja' ? '-imprimir' : ''}.png`, `Mi vision board ${ANIO}`);
+}
+function espaciado(g, texto, x, y, sep) {
+  const anchos = [...texto].map((ch) => g.measureText(ch).width);
+  const total = anchos.reduce((a, b) => a + b, 0) + sep * (texto.length - 1);
+  const al = g.textAlign; g.textAlign = 'left';
+  let cx = x - total / 2;
+  [...texto].forEach((ch, i) => { g.fillText(ch, cx, y); cx += anchos[i] + sep; });
+  g.textAlign = al;
+}
+function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function papelRasgado(g, x, y, w, h, semilla) {
+  g.beginPath();
+  const paso = 14, d = (k, n) => (azarDe(semilla, k * 10 + n) - 0.5) * 5;
+  g.moveTo(x, y);
+  for (let k = 0; k <= w; k += paso) g.lineTo(x + k, y + d(k, 1));
+  for (let k = 0; k <= h; k += paso) g.lineTo(x + w + d(k, 2), y + k);
+  for (let k = w; k >= 0; k -= paso) g.lineTo(x + k, y + h + d(k, 3));
+  for (let k = h; k >= 0; k -= paso) g.lineTo(x + d(k, 4), y + k);
+  g.closePath();
+}
+function cinta(g, x, y, w, h, rot, color, relativo = false) {
+  g.save();
+  if (!relativo) { g.translate(x + w / 2, y + h / 2); x = -w / 2; y = -h / 2; } else { g.translate(x + w / 2, y + h / 2); x = -w / 2; y = -h / 2; }
+  g.rotate(rot); g.fillStyle = color; g.shadowColor = 'transparent';
+  g.beginPath(); g.moveTo(x, y + 2);
+  for (let k = 0; k <= 6; k++) g.lineTo(x + (w * k) / 6, y + (k % 2 ? 0 : 3));
+  g.lineTo(x + w, y + h); g.lineTo(x, y + h - 2); g.closePath(); g.fill();
+  g.restore();
+}
+function corazon(g, x, y, r, color) {
+  g.save(); g.fillStyle = color; g.beginPath();
+  g.moveTo(x, y + r * 0.9);
+  g.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4);
+  g.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r * 0.9);
+  g.fill(); g.restore();
+}
+function estrellaContorno(g, x, y, r, color) {
+  g.save(); g.strokeStyle = color; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath();
+  for (let k = 0; k < 10; k++) { const a = (Math.PI / 5) * k - Math.PI / 2, rr = k % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.stroke(); g.restore();
 }
 
 /* ================= Vista: Revisiones ================= */
@@ -793,57 +1367,11 @@ VISTAS.mas = () => `
     <a href="#guia">${icono('libro', 'rosa')}<div>Guía del vision board<small>4 pasos</small></div></a>
     <a href="#imprimir">${icono('imprimir', 'rosaclaro')}<div>Imprimir mi plan<small>Versión en papel o PDF</small></div></a>
     <a href="#" data-act="descargarICS">${icono('calendario', 'menta')}<div>Recordatorios en mi calendario<small>Fechas de metas y revisiones</small></div></a>
-    <a href="#ajustes">${icono('ajustes', 'rosaclaro')}<div>Mi cuenta<small>Datos, copia de seguridad, salir</small></div></a>
-    ${S.perfil?.es_admin ? `<a href="#admin">${icono('corona', 'ciruela')}<div>Panel MI PLAN<small>Activar clientas</small></div></a>` : ''}
+    <a href="#" data-act="descargarCopia">${icono('descargar', 'rosaclaro')}<div>Copia de seguridad<small>Descarga tus datos de Metas</small></div></a>
+    <a href="#cuenta">${icono('ajustes', 'menta')}<div>Mi cuenta<small>Colores, recordatorios, contraseña</small></div></a>
+    <a href="#apps">${icono('apps', 'ciruela')}<div>Mis apps de MI PLAN<small>Volver a tu espacio</small></div></a>
   </nav>
   ${comunidad('¿Necesitas ayuda? Escríbenos')}`;
-
-/* ================= Vista: Ajustes ================= */
-VISTAS.ajustes = () => `
-  <a href="#mas" class="btn-link">← Volver</a>
-  <h1>Mi cuenta</h1>
-  <div class="tarjeta">
-    <p><strong>Correo:</strong> ${esc(S.user.email)}</p>
-    ${campo('perfil.nombre', 'Mi nombre', '', 'text', 'maxlength="40"')}
-    ${campo('perfil.palabra', 'Mi palabra del año', '', 'text', 'maxlength="24"')}
-  </div>
-  <div class="tarjeta">
-    <h3>Copia de seguridad</h3>
-    <p class="suave">Tu información se guarda sola en la nube. Si quieres, también puedes descargar una copia.</p>
-    <button class="btn chico claro" data-act="descargarCopia">${ic('descargar')} Descargar mi copia</button>
-  </div>
-  <div class="tarjeta">
-    <h3>Instalar en mi celular</h3>
-    <p class="suave"><strong>Android (Chrome):</strong> menú ⋮ → “Agregar a la pantalla principal”.<br><strong>iPhone (Safari):</strong> botón Compartir → “Agregar a inicio”.</p>
-  </div>
-  <button class="btn borde bloque" data-act="salir">Cerrar sesión</button>`;
-
-/* ================= Vista: Admin ================= */
-VISTAS.admin = () => `<a href="#mas" class="btn-link">← Volver</a><h1>Panel MI PLAN</h1>
-  <div class="tabs" id="filtroAdmin">${['pendiente', 'activa', 'suspendida'].map((e) => `<button data-act="filtroAdmin" data-arg="${e}" class="${(S.filtro || 'pendiente') === e ? 'on' : ''}">${e[0].toUpperCase() + e.slice(1)}s</button>`).join('')}</div>
-  <input type="text" id="buscarAdmin" placeholder="Buscar por correo o nombre" style="margin:8px 0">
-  <div class="tarjeta tabla-admin" id="listaAdmin"><p class="suave">Cargando…</p></div>`;
-VISTAS.admin.despues = async () => {
-  if (!S.perfil?.es_admin) { location.hash = '#inicio'; return; }
-  const filtro = S.filtro || 'pendiente';
-  const { data, error } = await sb.from('profiles').select('id,email,nombre,whatsapp,estado,creado_en,activada_en').eq('estado', filtro).order('creado_en', { ascending: false }).limit(300);
-  const cont = document.getElementById('listaAdmin');
-  if (!cont) return;
-  if (error) { cont.innerHTML = `<p class="error">No se pudo cargar: ${esc(error.message)}</p>`; return; }
-  const pintar = (q = '') => {
-    const lista = (data || []).filter((c) => !q || (c.email + ' ' + (c.nombre || '')).toLowerCase().includes(q.toLowerCase()));
-    cont.innerHTML = lista.length ? lista.map((c) => `<div class="cli">
-      <div class="fila entre"><strong>${esc(c.nombre || 'Sin nombre')}</strong><span class="chip estado-${c.estado}">${c.estado}</span></div>
-      <div class="suave">${esc(c.email)}<br>Registro: ${new Date(c.creado_en).toLocaleDateString('es')}${c.whatsapp ? ` · <a href="${esc(linkWA(`¡Hola ${c.nombre || ''}! Te escribimos de MI PLAN`, String(c.whatsapp).replace(/\D/g, '')))}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>` : ''}</div>
-      <div class="acciones" style="margin-top:8px">
-        ${c.estado !== 'activa' ? `<button class="btn chico" data-act="estado" data-arg="${c.id}:activa">${ic('check')} Activar</button>` : ''}
-        ${c.estado !== 'suspendida' ? `<button class="btn chico borde" data-act="estado" data-arg="${c.id}:suspendida">Suspender</button>` : ''}
-        ${c.estado === 'suspendida' ? `<button class="btn chico claro" data-act="estado" data-arg="${c.id}:pendiente">Volver a pendiente</button>` : ''}
-      </div></div>`).join('') : `<p class="suave">No hay clientas ${filtro}s.</p>`;
-  };
-  pintar();
-  document.getElementById('buscarAdmin').addEventListener('input', (e) => pintar(e.target.value));
-};
 
 /* ================= Acciones ================= */
 const ACCIONES = {
@@ -864,7 +1392,7 @@ const ACCIONES = {
   nuevaRueda() { S.d.rueda.push({ fecha: hoyISO(), nota: '', valores: { ...(S.d.rueda.at(-1)?.valores || {}) } }); cambio(); render(); toast('Nueva medición creada'); },
   nuevaMeta() {
     if (S.d.metas.length >= CONFIG.maxMetas) return;
-    const ini = hoyISO() < `${ANIO}-01-01` ? `${ANIO}-01-01` : hoyISO();
+    const ini = hoyISO(); // empieza hoy: quien compra en diciembre ya ve su semana desde el primer día
     const m = { id: uid(), titulo: '', area: '', inicio: ini, fin: `${ANIO}-12-31`, ritmo: 'normal', acciones: [{ id: uid(), texto: '' }], hitos: {}, hechos: {} };
     S.d.metas.push(m); cambio(); location.hash = '#meta/' + m.id;
   },
@@ -879,14 +1407,78 @@ const ACCIONES = {
     const m = S.d.metas[Number(i)];
     m.hechos ||= {};
     const l = m.hechos[wk] || [];
+    const antes = l.length >= (m.acciones || []).length;
     m.hechos[wk] = l.includes(aid) ? l.filter((x) => x !== aid) : [...l, aid];
     cambio(); render();
-    if (m.hechos[wk].length === (m.acciones || []).length && m.hechos[wk].length) toast('¡Semana completa en esta meta!');
+    const total = (m.acciones || []).length;
+    if (!antes && total && m.hechos[wk].length >= total) celebrarSemana(m, wk);
   },
-  nuevoHabito() { if (S.d.habitos.length < 5) { S.d.habitos.push({ id: uid(), nombre: '', dias: {} }); cambio(); render(); } },
-  sugerirHabito(s) { if (S.d.habitos.length < 5) { S.d.habitos.push({ id: uid(), nombre: s, dias: {} }); cambio(); render(); } else toast('Máximo 5 hábitos'); },
+  nuevoHabito() { if (S.d.habitos.length < CONFIG.maxHabitos) { S.d.habitos.push({ id: uid(), nombre: '', dias: {} }); cambio(); render(); } },
+  sugerirHabito(s) { if (S.d.habitos.length < CONFIG.maxHabitos) { S.d.habitos.push({ id: uid(), nombre: s, dias: {} }); cambio(); render(); } else toast(`Máximo ${CONFIG.maxHabitos} hábitos`); },
   quitarHabito(i) { S.d.habitos.splice(Number(i), 1); cambio(); render(); },
-  toggleHabito(arg) { const [i, f] = arg.split(':'); const h = S.d.habitos[Number(i)]; h.dias ||= {}; h.dias[f] = !h.dias[f]; cambio(); render(); },
+  toggleHabito(arg) {
+    const [i, f] = arg.split(':'); const h = S.d.habitos[Number(i)]; h.dias ||= {};
+    const todosAntes = S.d.habitos.every((x) => x.dias?.[f]);
+    h.dias[f] = !h.dias[f]; cambio(); render();
+    if (!todosAntes && S.d.habitos.length > 1 && f === hoyISO() && S.d.habitos.every((x) => x.dias?.[f])) metiPopup({ img: 'corazon', titulo: '¡Hábitos de hoy, listos!', texto: `Cumpliste tus ${S.d.habitos.length} hábitos de hoy. Así, sin hacer ruido, se construye un gran año.` });
+  },
+  lograrMeta(id) {
+    const m = S.d.metas.find((x) => x.id === id);
+    if (!m) return;
+    m.completada = true; m.lograda_en = hoyISO(); cambio(); render();
+    celebrarMeta(m);
+  },
+  verCelebracion(id) { const m = S.d.metas.find((x) => x.id === id); if (m) celebrarMeta(m); },
+  desmarcarLograda(id) { const m = S.d.metas.find((x) => x.id === id); if (m && confirm('¿Desmarcar esta meta como lograda?')) { m.completada = false; delete m.lograda_en; cambio(); render(); } },
+  compartirLogro(id) { const m = S.d.metas.find((x) => x.id === id); if (m) tarjetaLogro(m).catch((e) => { console.error(e); toast('No se pudo crear la imagen'); }); },
+  tema(id) {
+    aplicarTema(id);
+    S.perfil && (S.perfil.tema = id);
+    sb.rpc('guardar_preferencias', { nuevo_nombre: null, nuevo_tema: id }).then(({ error }) => { if (error) toast('No se pudo guardar el color'); });
+    render();
+  },
+  async activarNotis() {
+    const hora = Number(document.getElementById('horaNotis')?.value || 20);
+    try { await activarNotis(hora); toast(`¡Listo! Meti te escribirá a las ${hora}:00`); }
+    catch (e) { console.error(e); toast(e.message === 'permiso' ? 'Necesitas permitir las notificaciones' : 'No se pudo activar. Intenta de nuevo.'); }
+    pintarNotis();
+  },
+  async desactivarNotis() { await desactivarNotis(); toast('Recordatorios desactivados'); pintarNotis(); },
+  async probarNotis() {
+    toast('Enviando…');
+    const { data, error } = await sb.functions.invoke('recordatorios', { body: {} });
+    toast(error ? 'No se pudo enviar la prueba' : data?.enviadas ? 'Te llegará en unos segundos' : 'No encontramos tu suscripción: desactiva y vuelve a activar');
+  },
+  icsDiario() { descargarICSDiario(Number(document.getElementById('horaNotis')?.value || 20)); },
+  quiero(id) {
+    const p = producto(id);
+    window.open(linkWA(`¡Hola MI PLAN! Quiero la app "${p?.nombre}". Mi cuenta es ${S.user.email}`), '_blank', 'noopener');
+  },
+  avisame(id) {
+    const p = producto(id);
+    window.open(linkWA(`¡Hola MI PLAN! Quiero que me avisen cuando salga la app "${p?.nombre}"`), '_blank', 'noopener');
+  },
+  async acceso(arg) {
+    const [id, prod, dar] = arg.split(':');
+    const { error } = await sb.rpc('cambiar_acceso', { clienta: id, producto: prod, dar: dar === '1' });
+    if (error) { toast('Error: ' + error.message); return; }
+    render();
+    const c = S.adminDatos?.[id]; const p = producto(prod);
+    if (dar === '1' && c) {
+      const tel = String(c.whatsapp || '').replace(/\D/g, '');
+      const msg = `¡Hola ${c.nombre || ''}! Ya activamos tu app "${p?.nombre}". Entra en ${URL_APP} con tu correo y contraseña. Si la abres desde el celular, instálala para que Meti te recuerde cada día.`;
+      metiPopup({ img: 'celebra', titulo: 'Acceso activado', texto: `${c.nombre || c.email} ya puede usar ${p?.nombre}.`, extra: tel ? `<a class="btn bloque verde" style="margin-bottom:8px" href="${esc(linkWA(msg, tel))}" target="_blank" rel="noopener">${ic('chat')} Avisarle por WhatsApp</a>` : '', boton: 'Listo' });
+    } else toast('Acceso quitado');
+  },
+  async claveTemporal(id) {
+    const c = S.adminDatos?.[id];
+    if (!confirm(`¿Crear una contraseña temporal para ${c?.nombre || c?.email}? Su contraseña actual dejará de funcionar.`)) return;
+    const { data, error } = await sb.functions.invoke('admin-clave', { body: { clienta: id } });
+    if (error || !data?.clave) { toast('No se pudo crear la clave temporal'); return; }
+    const tel = String(c?.whatsapp || '').replace(/\D/g, '');
+    const msg = `¡Hola ${c?.nombre || ''}! Tu contraseña temporal de MI PLAN es: ${data.clave}\nEntra en ${URL_APP} con tu correo (${c?.email}) y cámbiala en Mi cuenta → Cambiar contraseña.`;
+    metiPopup({ img: 'pulgar', titulo: 'Clave temporal lista', texto: `Envíasela por WhatsApp. Clave: ${data.clave}`, extra: tel ? `<a class="btn bloque verde" style="margin-bottom:8px" href="${esc(linkWA(msg, tel))}" target="_blank" rel="noopener">${ic('chat')} Enviar por WhatsApp</a>` : '<p class="suave">Esta cuenta no tiene WhatsApp registrado: copia la clave.</p>', boton: 'Listo' });
+  },
   guiaPaso(n) { sessionStorage.setItem('mp_guia', n); render(); window.scrollTo(0, 0); },
   irTablero() { sessionStorage.removeItem('mp_guia'); location.hash = '#vision'; },
   agregarFrase() {
@@ -902,23 +1494,47 @@ const ACCIONES = {
     cambio(); render();
     if (it?.tipo === 'img') await sb.storage.from('vision').remove([it.path]);
   },
-  exportarVB(f) { exportarVB(f).catch((e) => { console.error(e); toast('No se pudo crear la imagen. Intenta de nuevo.'); }); },
+  exportarVB(f) { (S.d.vision.plantilla === 'collage' ? exportarCollage(f) : exportarVB(f)).catch((e) => { console.error(e); toast('No se pudo crear la imagen. Intenta de nuevo.'); }); },
   imprimir() { window.print(); },
   descargarICS() { descargarICS(); },
   descargarCopia() {
     const blob = new Blob([JSON.stringify(S.d, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mi-plan-metas-${ANIO}-copia.json`; a.click();
   },
-  async salir() { await guardar(); await sb.auth.signOut(); location.hash = ''; location.reload(); },
+  async salir() { if (S.d) await guardar(); await desactivarNotis().catch(() => {}); await sb.auth.signOut(); try { localStorage.removeItem('mp_tema'); } catch (e) { /* nada */ } location.hash = ''; location.reload(); },
   filtroAdmin(e) { S.filtro = e; render(); },
   async estado(arg) {
     const [id, est] = arg.split(':');
+    if (est === 'suspendida' && !confirm('¿Suspender esta cuenta? No podrá entrar a ninguna app.')) return;
     const { error } = await sb.rpc('cambiar_estado', { clienta: id, nuevo_estado: est });
     if (error) toast('Error: ' + error.message);
-    else { toast(est === 'activa' ? 'Clienta activada. Avísale por WhatsApp' : 'Estado actualizado'); render(); }
+    else { toast(est === 'activa' ? 'Cuenta reactivada' : 'Cuenta suspendida'); render(); }
   },
   rueda() { location.hash = '#rueda'; },
 };
+
+function celebrarSemana(m, wk) {
+  const conAcciones = S.d.metas.filter((x) => !x.completada && (x.acciones || []).length);
+  const todas = conAcciones.length > 1 && conAcciones.every((x) => (x.hechos?.[wk] || []).length >= x.acciones.length);
+  if (todas) {
+    metiPopup({ img: 'emocionada', titulo: '¡Semana perfecta!', texto: `Completaste todas tus acciones de la semana en tus ${conAcciones.length} metas. Eso es constancia de verdad.` });
+    return;
+  }
+  const extra = m.recompensa ? `Cada semana así te acerca a celebrar con: ${corto(m.recompensa, 80)}.`
+    : m.porque ? `Recuerda tu para qué: ${corto(m.porque, 80)}.` : 'Así, paso a paso, se cumplen las metas.';
+  metiPopup({ img: 'celebra', titulo: '¡Semana completa!', texto: `En «${corto(m.titulo || 'tu meta', 50)}» hiciste todo lo que te propusiste esta semana. ${extra}` });
+}
+
+function descargarICSDiario(hora) {
+  const man = new Date(); man.setDate(man.getDate() + 1);
+  const f = fechaISO(man).replace(/-/g, '');
+  const hh = String(hora).padStart(2, '0');
+  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MI PLAN//Meti//ES\r\nBEGIN:VEVENT\r\nUID:${uid()}@miplan\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\r\nDTSTART:${f}T${hh}0000\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Meti: registra tu avance de hoy\r\nDESCRIPTION:Abre MI PLAN y marca tu avance: ${URL_APP}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Meti: registra tu avance de hoy\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  a.download = 'recordatorio-diario-miplan.ics'; a.click();
+  toast('Abre el archivo para agregarlo a tu calendario');
+}
 
 /* Calendario .ics */
 function descargarICS() {
@@ -940,22 +1556,33 @@ function descargarICS() {
   toast('Abre el archivo para agregarlo a tu calendario');
 }
 
-/* ================= Acceso (login / registro) ================= */
+/* ================= Acceso (login / registro / recuperación) ================= */
+const URL_APP = location.origin + location.pathname;
 function pantallaAcceso(modo = 'entrar', msg = '') {
   $nav.hidden = true;
+  document.body.classList.add('sin-sesion');
+  document.body.classList.remove('en-metas');
+  const titulos = {
+    entrar: ['Qué bueno verte', 'Entra a tu espacio MI PLAN'],
+    crear: ['Crea tu cuenta gratis', 'Tus apps para organizar tu vida, en un solo lugar'],
+    olvide: ['Recupera tu cuenta', 'Te enviamos un enlace para crear una contraseña nueva'],
+  }[modo];
   $app.innerHTML = `<div class="acceso">
-    <div class="hero"><img src="logo.png" alt="Mi Plan Guías Digitales"><p class="mano">Mi ${ANIO} empieza aquí</p><h1>Metas ${ANIO} + Vision Board</h1><p class="suave">Tu año organizado, paso a paso, desde tu celular.</p></div>
-    <div class="tabs"><button class="${modo === 'entrar' ? 'on' : ''}" data-modo="entrar">Entrar</button><button class="${modo === 'crear' ? 'on' : ''}" data-modo="crear">Crear cuenta</button></div>
+    <div class="hero"><img src="logo.png" alt="Mi Plan Guías Digitales"><p class="mano">${titulos[0]}</p><p class="suave">${titulos[1]}</p></div>
+    ${modo !== 'olvide' ? `<div class="tabs"><button class="${modo === 'entrar' ? 'on' : ''}" data-modo="entrar">Entrar</button><button class="${modo === 'crear' ? 'on' : ''}" data-modo="crear">Crear cuenta</button></div>` : ''}
     <form class="tarjeta" id="formAcceso" novalidate>
       ${modo === 'crear' ? `<label>Tu nombre</label><input type="text" name="nombre" required maxlength="40" autocomplete="given-name">
-        <label>Tu WhatsApp<small>Con código de país. Lo usamos para activar tu acceso.</small></label><input type="tel" name="whatsapp" required maxlength="20" placeholder="+591 7…" autocomplete="tel">` : ''}
-      <label>Correo</label><input type="email" name="email" required autocomplete="email">
-      ${modo !== 'olvide' ? `<label>Contraseña${modo === 'crear' ? '<small>Mínimo 8 caracteres</small>' : ''}</label><input type="password" name="pass" required minlength="8" autocomplete="${modo === 'crear' ? 'new-password' : 'current-password'}">` : ''}
-      <p class="error" id="errAcceso">${esc(msg)}</p>
-      <button class="btn bloque" type="submit">${{ entrar: 'Entrar', crear: 'Crear mi cuenta', olvide: 'Enviarme enlace' }[modo]}</button>
+        <label>Tu WhatsApp<small>Con código de país. Lo usamos para activar tus apps y ayudarte.</small></label><input type="tel" name="whatsapp" required maxlength="20" placeholder="+591 7…" autocomplete="tel">` : ''}
+      <label>Correo</label><input type="email" name="email" required autocomplete="email" inputmode="email">
+      ${modo === 'entrar' ? campoClave('pass', 'current-password', 'Contraseña') : ''}
+      ${modo === 'crear' ? campoClave('pass', 'new-password', 'Crea una contraseña', 'Mínimo 8 caracteres. Toca el ojito para verla.') : ''}
+      <p class="error" id="errAcceso" role="alert">${esc(msg)}</p>
+      <button class="btn bloque" type="submit">${{ entrar: 'Entrar', crear: 'Crear mi cuenta', olvide: 'Enviarme el enlace' }[modo]}</button>
       ${modo === 'entrar' ? '<p class="centro" style="margin-top:12px"><button type="button" class="btn-link" data-modo="olvide">Olvidé mi contraseña</button></p>' : ''}
+      ${modo === 'olvide' ? '<p class="centro" style="margin-top:12px"><button type="button" class="btn-link" data-modo="entrar">← Volver a entrar</button></p>' : ''}
     </form>
-    <p class="suave centro">¿Aún no compraste? <a href="${esc(linkWA(`¡Hola MI PLAN! Quiero información de la app Metas ${ANIO}`))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p>
+    ${modo === 'olvide' ? `<div class="tarjeta rosa"><p><strong>Importante</strong></p><p class="suave">Abre solo el <strong>último</strong> correo que te llegue: cada vez que pides uno nuevo, los anteriores dejan de funcionar. Si no llega en 5 minutos, revisa spam o escríbenos por WhatsApp y te ayudamos.</p></div>` : ''}
+    <p class="suave centro">¿Necesitas ayuda? <a href="${esc(linkWA('¡Hola MI PLAN! Necesito ayuda con mi cuenta'))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p>
   </div>`;
   $app.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => pantallaAcceso(b.dataset.modo)));
   document.getElementById('formAcceso').addEventListener('submit', async (e) => {
@@ -963,79 +1590,101 @@ function pantallaAcceso(modo = 'entrar', msg = '') {
     const f = Object.fromEntries(new FormData(e.target));
     const err = document.getElementById('errAcceso');
     const btn = e.target.querySelector('button[type=submit]');
-    err.textContent = '';
-    if (!f.email || !/^\S+@\S+\.\S+$/.test(f.email)) { err.textContent = 'Revisa tu correo.'; return; }
+    err.textContent = ''; err.style.color = '';
+    if (!f.email || !/^\S+@\S+\.\S+$/.test(f.email.trim())) { err.textContent = 'Revisa tu correo.'; return; }
     btn.disabled = true;
     try {
       if (modo === 'entrar') {
         const { error } = await sb.auth.signInWithPassword({ email: f.email.trim(), password: f.pass });
-        if (error) throw new Error(error.message.includes('Invalid') ? 'Correo o contraseña incorrectos.' : error.message.includes('confirm') ? 'Primero confirma tu correo (revisa tu bandeja y spam).' : error.message);
+        if (error) throw new Error(error.message.includes('Invalid') ? 'Correo o contraseña incorrectos. Si no la recuerdas, toca “Olvidé mi contraseña”.' : error.message.includes('confirm') ? 'Primero confirma tu correo (revisa tu bandeja y spam).' : error.message);
       } else if (modo === 'crear') {
         if (!f.nombre?.trim() || !f.whatsapp?.trim()) throw new Error('Completa tu nombre y WhatsApp.');
         if ((f.pass || '').length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
-        const { data, error } = await sb.auth.signUp({ email: f.email.trim(), password: f.pass, options: { data: { nombre: f.nombre.trim(), whatsapp: f.whatsapp.trim() }, emailRedirectTo: location.origin + location.pathname } });
+        const { data, error } = await sb.auth.signUp({ email: f.email.trim(), password: f.pass, options: { data: { nombre: f.nombre.trim(), whatsapp: f.whatsapp.trim() }, emailRedirectTo: URL_APP } });
         if (error) throw new Error(error.message.includes('registered') ? 'Este correo ya tiene cuenta. Entra con tu contraseña.' : error.message);
-        if (!data.session) { $app.innerHTML = `<div class="acceso tarjeta centro"><p class="mano">¡Casi listo!</p><h2>Confirma tu correo</h2><p>Te enviamos un enlace a <strong>${esc(f.email)}</strong>. Ábrelo y luego vuelve a entrar. Revisa también la carpeta de spam.</p><button class="btn" onclick="location.reload()">Ya lo confirmé</button></div>`; return; }
+        if (!data.session) { $app.innerHTML = `<div class="acceso tarjeta centro"><img src="${metiImg('emocionada')}" alt="" width="110"><h2>Confirma tu correo</h2><p>Te enviamos un enlace a <strong>${esc(f.email)}</strong>. Ábrelo y luego vuelve a entrar. Revisa también spam.</p><button class="btn" onclick="location.reload()">Ya lo confirmé</button></div>`; return; }
       } else {
-        const { error } = await sb.auth.resetPasswordForEmail(f.email.trim(), { redirectTo: location.origin + location.pathname });
-        if (error) throw error;
-        err.style.color = 'var(--ciruela)'; err.textContent = 'Te enviamos un enlace para crear una nueva contraseña. Revisa tu correo y spam.';
+        const { error } = await sb.auth.resetPasswordForEmail(f.email.trim(), { redirectTo: URL_APP });
+        if (error) throw new Error(/rate|seconds|security/i.test(error.message) ? 'Ya te enviamos un correo hace un momento. Espera un minuto antes de pedir otro.' : error.message);
+        err.style.color = 'var(--ciruela)';
+        err.innerHTML = `Listo: te enviamos el enlace a <strong>${esc(f.email.trim())}</strong>. Puedes abrirlo desde el celular o la computadora.`;
+        let s = 60; btn.textContent = `Reenviar en ${s} s`;
+        const t = setInterval(() => { s -= 1; btn.textContent = s > 0 ? `Reenviar en ${s} s` : 'Enviarme el enlace'; if (s <= 0) { clearInterval(t); btn.disabled = false; } }, 1000);
+        return;
       }
-    } catch (ex) { err.style.color = ''; err.textContent = ex.message || 'Algo salió mal. Intenta de nuevo.'; }
-    finally { btn.disabled = false; }
+    } catch (ex) { err.textContent = ex.message || 'Algo salió mal. Intenta de nuevo.'; }
+    btn.disabled = false;
   });
 }
 
-function pantallaPendiente() {
+function pantallaSuspendida() {
   $nav.hidden = true;
-  const susp = S.perfil?.estado === 'suspendida';
-  const msg = `¡Hola MI PLAN! Me registré en la app Metas ${ANIO} con el correo ${S.user.email} y quiero activar mi acceso`;
   $app.innerHTML = `<div class="acceso tarjeta centro">
-    <p class="mano">${susp ? 'Tu acceso está en pausa' : '¡Tu cuenta está creada!'}</p>
-    <h2>${susp ? 'Escríbenos para revisarlo' : 'Falta un pasito: activar tu acceso'}</h2>
-    <p>${susp ? 'Si crees que es un error, escríbenos y lo solucionamos.' : 'Escríbenos por WhatsApp para completar tu compra. En cuanto activemos tu cuenta, podrás entrar con tu correo y contraseña.'}</p>
-    <a class="btn bloque" href="${esc(linkWA(msg))}" target="_blank" rel="noopener">${ic('chat')} Escribir por WhatsApp</a>
-    <div class="acciones" style="justify-content:center"><button class="btn borde chico" id="revisar">Ya me activaron</button><button class="btn-link" id="salir">Salir</button></div>
+    <img src="${metiImg('preocupada')}" alt="" width="110">
+    <h2>Tu cuenta está en pausa</h2>
+    <p>Si crees que es un error, escríbenos y lo solucionamos.</p>
+    <a class="btn bloque" href="${esc(linkWA(`¡Hola MI PLAN! Mi cuenta ${S.user.email} aparece en pausa`))}" target="_blank" rel="noopener">${ic('chat')} Escribir por WhatsApp</a>
+    <button class="btn-link" id="salir" style="margin-top:10px">Salir</button>
   </div>`;
-  document.getElementById('revisar').onclick = () => iniciar();
   document.getElementById('salir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
 
 function pantallaNuevaClave() {
   $nav.hidden = true;
-  $app.innerHTML = `<form class="acceso tarjeta" id="formClave"><h2>Crea tu nueva contraseña</h2>
-    <label>Nueva contraseña<small>Mínimo 8 caracteres</small></label><input type="password" name="pass" minlength="8" required autocomplete="new-password">
-    <p class="error" id="errClave"></p><button class="btn bloque">Guardar</button></form>`;
+  document.body.classList.remove('en-metas');
+  $app.innerHTML = `<form class="acceso tarjeta" id="formClave">
+    <img src="${metiImg('pulgar')}" alt="" width="90" style="display:block;margin:0 auto 8px">
+    <h2 class="centro">Crea tu nueva contraseña</h2>
+    ${campoClave('pass', 'new-password', 'Nueva contraseña', 'Mínimo 8 caracteres. Toca el ojito para verla.')}
+    <p class="error" id="errClave" role="alert"></p><button class="btn bloque">Guardar y entrar</button></form>`;
   document.getElementById('formClave').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pass = new FormData(e.target).get('pass');
-    if (String(pass).length < 8) { document.getElementById('errClave').textContent = 'Mínimo 8 caracteres.'; return; }
+    const pass = String(new FormData(e.target).get('pass') || '');
+    const err = document.getElementById('errClave');
+    if (pass.length < 8) { err.textContent = 'Mínimo 8 caracteres.'; return; }
     const { error } = await sb.auth.updateUser({ password: pass });
-    if (error) { document.getElementById('errClave').textContent = error.message; return; }
-    toast('Contraseña actualizada'); history.replaceState(null, '', location.pathname); iniciar();
+    if (error) { err.textContent = error.message.includes('different') ? 'Usa una contraseña distinta a la anterior.' : error.message; return; }
+    enRecuperacion = false;
+    toast('Contraseña actualizada');
+    history.replaceState(null, '', location.pathname + '#apps');
+    S.user = null;
+    iniciar();
   });
 }
 
 /* ================= Inicio de la app ================= */
-let enRecuperacion = false;
+function limpiarURL() {
+  if (/^#(access_token|error|type=)/.test(location.hash) || /[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + '#apps');
+}
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { S.user = null; pantallaAcceso(); return; }
-  if (enRecuperacion) { pantallaNuevaClave(); return; }
+  if (!session) {
+    S.user = null;
+    pantallaAcceso(ERROR_ENLACE ? 'olvide' : 'entrar', ERROR_ENLACE ? 'Ese enlace ya se usó o venció. Pide uno nuevo y abre solo el último correo que te llegue.' : '');
+    limpiarURL();
+    return;
+  }
   S.user = session.user;
-  const { data: perfil } = await sb.from('profiles').select('estado,es_admin,nombre').eq('id', S.user.id).maybeSingle();
-  S.perfil = perfil;
-  if (!perfil || (perfil.estado !== 'activa' && !perfil.es_admin)) { pantallaPendiente(); return; }
-  await cargarDatos();
-  if (!S.d.perfil.nombre && perfil.nombre) { S.d.perfil.nombre = perfil.nombre; cambio(); }
-  if (/^#(access_token|error)/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  document.body.classList.remove('sin-sesion');
+  if (enRecuperacion) { pantallaNuevaClave(); return; }
+  const [{ data: perfil }, { data: acc }] = await Promise.all([
+    sb.from('profiles').select('estado,es_admin,nombre,tema').eq('id', S.user.id).maybeSingle(),
+    sb.from('accesos').select('producto_id'),
+  ]);
+  S.perfil = perfil || { estado: 'activa', es_admin: false, nombre: '' };
+  S.accesos = new Set((acc || []).map((a) => a.producto_id));
+  if (perfil?.tema) aplicarTema(perfil.tema);
+  if (perfil?.estado === 'suspendida') { pantallaSuspendida(); return; }
+  limpiarURL();
+  if (tieneAcceso('metas2027') && !S.d && !cargandoMetas) cargandoMetas = cargarDatos().finally(() => { cargandoMetas = null; });
+  if (!location.hash || location.hash === '#') { history.replaceState(null, '', location.pathname + '#apps'); }
   render();
 }
 
 sb.auth.onAuthStateChange((evento) => {
-  if (evento === 'PASSWORD_RECOVERY') { enRecuperacion = true; pantallaNuevaClave(); }
-  if (evento === 'USER_UPDATED') enRecuperacion = false;
+  if (evento === 'PASSWORD_RECOVERY') { enRecuperacion = true; setTimeout(pantallaNuevaClave, 0); }
   if (evento === 'SIGNED_IN' && !S.user && !enRecuperacion) setTimeout(iniciar, 0);
+  if (evento === 'SIGNED_OUT') { S.user = null; S.d = null; }
 });
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

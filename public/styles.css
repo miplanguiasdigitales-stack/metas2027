@@ -276,3 +276,101 @@ input[type=range] { width: 100%; accent-color: var(--frambuesa); }
   .tarjeta { break-inside: avoid; border: 1px solid #ccc; background: #fff !important; }
   .pagina { break-after: page; }
 }
+
+/* ================= App madre MI PLAN ================= */
+:root { --ciruela-suave: color-mix(in srgb, var(--ciruela) 78%, #ffffff); --linea: color-mix(in srgb, var(--Rosa) 25%, #ffffff); }
+.top-der { display: flex; align-items: center; gap: 6px; }
+.btn-top { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ciruela); background: var(--rosaclaro); }
+.btn-top svg { width: 20px; height: 20px; }
+.solo-metas { display: none !important; }
+body.en-metas .solo-metas { display: inline-flex !important; }
+.marca .sub.solo-metas { display: none !important; }
+body.en-metas .marca .sub.solo-metas { display: inline-block !important; }
+.latido { animation: latido 1.2s infinite ease-in-out; }
+
+/* Meti */
+.meti-card { display: flex; gap: 10px; align-items: flex-end; margin: 4px 0 14px; }
+.meti-card img { width: 92px; height: auto; flex-shrink: 0; filter: drop-shadow(0 6px 8px rgba(84,38,56,.15)); }
+.burbuja { position: relative; flex: 1; background: var(--blanco); border: 1.5px solid var(--linea); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; }
+.burbuja::before { content: ''; position: absolute; left: -9px; bottom: 18px; width: 16px; height: 16px; background: var(--blanco); border-left: 1.5px solid var(--linea); border-bottom: 1.5px solid var(--linea); transform: rotate(45deg); }
+.burbuja strong { display: block; font-weight: 800; font-stretch: 62.5%; font-size: 1.15rem; }
+.burbuja p { margin: 2px 0 0; font-size: .95rem; }
+
+/* Ventanas emergentes */
+.overlay { position: fixed; inset: 0; z-index: 40; background: rgba(40, 20, 30, .45); display: flex; align-items: center; justify-content: center; padding: 20px; animation: aparecer .2s ease-out; overflow: hidden; }
+.overlay.saliendo { opacity: 0; transition: opacity .2s; }
+.popup { position: relative; z-index: 2; background: var(--crema); border-radius: var(--radius-lg); padding: 22px 20px 18px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 50px rgba(40,20,30,.3); animation: subir .35s cubic-bezier(.2,1.3,.5,1); max-height: 92vh; overflow-y: auto; }
+.popup-meti { width: 130px; margin: -70px auto 4px; display: block; filter: drop-shadow(0 8px 10px rgba(84,38,56,.2)); }
+.overlay:not(.celebracion) .popup { margin-top: 60px; }
+.popup h2 { margin-bottom: 6px; }
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes subir { from { transform: translateY(40px) scale(.95); opacity: 0; } }
+
+/* Celebración al lograr una meta */
+.celebracion { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--Rosa) 55%, transparent), rgba(40,20,30,.6)); }
+.video-meti { width: 220px; height: 220px; margin: -10px auto 4px; border-radius: 50%; overflow: hidden; background: #F9ECE2; border: 6px solid var(--blanco); box-shadow: 0 10px 24px rgba(84,38,56,.25); }
+.video-meti video, .video-meti img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.celebracion .mano { font-size: 2.6rem; color: var(--frambuesa); margin: 6px 0 0; }
+.recompensa { background: var(--Menta); border-radius: var(--radius-md); padding: 10px 14px; margin: 10px 0; }
+.recompensa .etiqueta { display: block; color: var(--ciruela); margin-bottom: 2px; }
+.confeti { position: absolute; top: -20px; width: 14px; height: 14px; background: var(--c); z-index: 1; animation: caer 2.6s var(--d) ease-in forwards; opacity: 0; }
+.confeti.circulo { border-radius: 50%; width: 10px; height: 10px; }
+.confeti.estrella { clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%); width: 18px; height: 18px; }
+.confeti.corazon { clip-path: path('M7 13 C-3 6 2 -2 7 3 C12 -2 17 6 7 13Z'); }
+.confeti.check { width: 16px; height: 8px; background: transparent; border-left: 4px solid var(--c); border-bottom: 4px solid var(--c); }
+@keyframes caer { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 1; transform: translate(var(--x), 105vh) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .confeti { display: none; } .popup { animation: none; } }
+
+/* Meta lograda */
+.lograr .btn { min-height: 54px; font-size: 1.05rem; }
+.logro-hecho { display: flex; gap: 12px; align-items: center; }
+
+/* Contraseña con ojito */
+.clave { position: relative; }
+.clave input { padding-right: 52px; }
+.ojo { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; background: none; color: var(--ciruela); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.ojo svg { width: 22px; height: 22px; }
+.ojo:focus-visible { outline: 2px solid var(--frambuesa); }
+
+/* Temas de color */
+.temas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.tema { border: 2px solid var(--linea); background: var(--blanco); border-radius: var(--radius-md); padding: 10px 6px; font: 600 .8rem var(--f-texto); color: var(--ciruela); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tema.on { border-color: var(--ciruela); box-shadow: 0 0 0 2px var(--ciruela) inset; }
+.muestra { display: flex; }
+.muestra i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--blanco); margin-left: -6px; }
+.muestra i:first-child { margin-left: 0; }
+
+/* Apps */
+.app-card { display: flex; gap: 12px; align-items: center; }
+.app-card > div { flex: 1; min-width: 0; }
+.app-card strong { display: block; }
+.app-card .suave { display: block; font-size: .85rem; }
+.proximamente { opacity: .85; }
+.producto-heroe { padding-right: 130px; }
+.producto-meti { position: absolute; right: 8px; bottom: 8px; width: 120px; }
+.tabs-scroll { overflow-x: auto; }
+.tabs-scroll button { white-space: nowrap; font-size: .85rem; padding: 9px 12px; }
+
+/* Vision board collage (vista previa) */
+.tablero-collage { columns: 2; column-gap: 14px; margin-top: 14px; padding: 6px 4px; background: var(--crema); }
+.tablero-collage > * { break-inside: avoid; margin-bottom: 18px; position: relative; transform: rotate(var(--rot)); }
+.c-titulo { column-span: all; background: #F6EEE6; text-align: center; padding: 16px 12px 14px; box-shadow: 0 6px 16px rgba(84,38,56,.14); max-width: 340px; margin: 0 auto 20px !important; }
+.c-titulo small { display: block; font-weight: 600; font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; }
+.c-vb { display: block; font-family: var(--f-mano); font-weight: 700; font-size: 2.6rem; line-height: 1; }
+.c-titulo b { display: inline-block; background: var(--rosaclaro); border-radius: var(--radius-pill); padding: 2px 16px; margin: 4px 0; font-weight: 800; }
+.c-titulo p { font-style: italic; font-size: .85rem; margin: 2px 0 0; }
+.polaroid { background: #fff; padding: 8px 8px 10px; box-shadow: 0 6px 14px rgba(84,38,56,.16); margin: 0; }
+.polaroid img { width: 100%; display: block; aspect-ratio: 4 / 5; object-fit: cover; background: var(--rosaclaro); }
+.polaroid figcaption input { border: 0; background: #F6EEE6; font: 700 1.15rem var(--f-mano); text-align: center; padding: 4px 6px; margin-top: 8px; border-radius: 2px; }
+.nota-papel { background: #F6EEE6; padding: 22px 14px 18px; text-align: center; font: 700 1.5rem/1.05 var(--f-mano); box-shadow: 0 6px 14px rgba(84,38,56,.14); }
+.nota-papel.menta { background: color-mix(in srgb, var(--Menta) 60%, #fff); }
+.nota-papel.rosa { background: var(--rosaclaro); }
+.cinta { position: absolute; top: -10px; left: 50%; width: 70px; height: 20px; transform: translateX(-50%) rotate(-4deg); background: color-mix(in srgb, var(--Rosa) 60%, transparent); z-index: 1; }
+.cinta.menta { background: color-mix(in srgb, var(--Menta) 70%, transparent); transform: translateX(-50%) rotate(5deg); }
+.tablero-collage .quitar { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--blanco); color: var(--ciruela); font-size: 1rem; cursor: pointer; z-index: 2; }
+[hidden] { display: none !important; }
+.overlay { align-items: flex-start; overflow-y: auto; padding: 90px 18px 30px; }
+.overlay.celebracion { padding-top: 40px; }
+.popup { overflow: visible; max-height: none; margin: auto; }
+.overlay:not(.celebracion) .popup { margin-top: 30px; }
+.sin-sesion .top-der a { display: none !important; }
