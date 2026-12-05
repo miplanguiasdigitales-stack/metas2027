@@ -14,7 +14,8 @@ const cors = {
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-type Meta = { id: string; titulo?: string; porque?: string; obstaculo?: string; planb?: string; recompensa?: string; completada?: boolean; acciones?: { id: string }[]; hechos?: Record<string, string[]> };
+type Meta = { id: string; titulo?: string; porque?: string; obstaculo?: string; planb?: string; recompensa?: string; completada?: boolean; inicio?: string; fin?: string; acciones?: { id: string }[]; hechos?: Record<string, string[]>; hitos?: Record<string, { texto?: string; hecho?: boolean; pospuesto?: boolean }> };
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 function claveSemana(f: Date) {
   const d = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate()));
@@ -35,11 +36,25 @@ function mensaje(nombre: string, metas: Meta[], dia: number, fechaLocal: Date) {
   if (!activas.length) {
     return { titulo: "Lumi te espera", cuerpo: `${hola}2 minutos hoy para escribir o revisar tus metas. Un plan claro empieza con una página.`, imagen: "pulgar" };
   }
+  // Cierre de mes: el penúltimo y último día del mes, y los días 1 y 2 del siguiente
+  const d = fechaLocal.getUTCDate();
+  const ultimo = new Date(Date.UTC(fechaLocal.getUTCFullYear(), fechaLocal.getUTCMonth() + 1, 0)).getUTCDate();
+  let ym = "";
+  if (d >= ultimo - 1) ym = `${fechaLocal.getUTCFullYear()}-${String(fechaLocal.getUTCMonth() + 1).padStart(2, "0")}`;
+  else if (d <= 2) { const a = new Date(Date.UTC(fechaLocal.getUTCFullYear(), fechaLocal.getUTCMonth() - 1, 1)); ym = `${a.getUTCFullYear()}-${String(a.getUTCMonth() + 1).padStart(2, "0")}`; }
+  if (ym) {
+    const pend = activas.find((x) => x.inicio && x.fin && x.inicio.slice(0, 7) <= ym && x.fin.slice(0, 7) >= ym && !x.hitos?.[ym]?.hecho && !x.hitos?.[ym]?.pospuesto);
+    if (pend) {
+      const mes = MESES[Number(ym.slice(5)) - 1];
+      const logro = pend.hitos?.[ym]?.texto;
+      return { titulo: `¿Cómo te fue en ${mes}?`, cuerpo: logro ? `${hola}tu logro de ${mes} en «${corto(pend.titulo, 35)}» era: ${corto(logro, 60)}. Si lo cumpliste, márcalo y suma a tu avance.` : `${hola}si cumpliste lo de ${mes} en «${corto(pend.titulo, 40)}», márcalo y suma a tu avance.`, imagen: "pensando", url: "./#inicio" };
+    }
+  }
   const m = activas[dia % activas.length];
   const wk = claveSemana(fechaLocal);
   const total = (m.acciones || []).length;
   const hechas = (m.hechos?.[wk] || []).length;
-  const opciones: { titulo: string; cuerpo: string; imagen: string }[] = [];
+  const opciones: { titulo: string; cuerpo: string; imagen: string; url?: string }[] = [];
   if (m.porque) opciones.push({ titulo: "¿Marcamos tu avance de hoy?", cuerpo: `${hola}recuerda por qué empezaste «${corto(m.titulo, 40)}»: ${corto(m.porque)}`, imagen: "corazon" });
   if (m.planb) opciones.push({ titulo: "Lumi tiene tu plan B", cuerpo: m.obstaculo ? `Si hoy aparece «${corto(m.obstaculo, 45)}», tu plan B es: ${corto(m.planb)}` : `Si hoy cuesta, recuerda tu plan B: ${corto(m.planb)}`, imagen: "pensando" });
   if (m.recompensa) opciones.push({ titulo: "Cada check cuenta", cuerpo: `Cada paso te acerca a celebrar con: ${corto(m.recompensa)}. ¿Marcamos el de hoy?`, imagen: "emocionada" });
@@ -96,7 +111,7 @@ Deno.serve(async (req) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: msg.titulo, body: msg.cuerpo, imagen: `meti/${msg.imagen}.webp`, url: "./#semana" }),
+        JSON.stringify({ title: msg.titulo, body: msg.cuerpo, imagen: `meti/${msg.imagen}.webp`, url: (msg as { url?: string }).url || "./#semana" }),
         { TTL: 6 * 3600, urgency: "normal" },
       );
       enviadas++;

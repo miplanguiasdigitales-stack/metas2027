@@ -505,12 +505,69 @@ const FRASES = [
 ];
 
 /* ================= Cálculos de progreso ================= */
-function progresoMeta(m) {
-  const meses = mesesEntre(m.inicio, m.fin);
-  if (!meses.length) return 0;
-  const hechos = meses.filter((ym) => m.hitos?.[ym]?.hecho).length;
-  return (hechos / meses.length) * 100;
+function semanasEntre(inicio, fin) {
+  if (!inicio || !fin || fin < inicio) return [];
+  const out = [];
+  const f = parseISO(fin);
+  let d = lunesDe(parseISO(inicio));
+  while (d <= f && out.length < 160) { out.push(claveSemana(d)); d = new Date(d); d.setDate(d.getDate() + 7); }
+  return out;
 }
+/* Detalle del avance: checks de cada semana + meses marcados como logrados */
+function detalleAvance(m) {
+  const ids = new Set((m.acciones || []).map((a) => a.id));
+  const semanas = semanasEntre(m.inicio, m.fin);
+  const totalChecks = ids.size * semanas.length;
+  const checks = semanas.reduce((a, wk) => a + Math.min(ids.size, (m.hechos?.[wk] || []).filter((x) => ids.has(x)).length), 0);
+  const meses = mesesEntre(m.inicio, m.fin);
+  const usaMeses = meses.some((ym) => m.hitos?.[ym]?.texto || m.hitos?.[ym]?.hecho);
+  const mesesHechos = meses.filter((ym) => m.hitos?.[ym]?.hecho).length;
+  const partes = [];
+  if (totalChecks) partes.push(checks / totalChecks);
+  if (usaMeses && meses.length) partes.push(mesesHechos / meses.length);
+  return { checks, totalChecks, mesesHechos, meses: meses.length, usaMeses, pct: partes.length ? (partes.reduce((a, b) => a + b, 0) / partes.length) * 100 : 0 };
+}
+function progresoMeta(m) { return detalleAvance(m).pct; }
+
+/* Cierre de mes: los últimos 3 días del mes y los primeros 5 del siguiente */
+function mesPorCerrar(f = new Date()) {
+  const ultimo = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+  if (f.getDate() >= ultimo - 2) return `${f.getFullYear()}-${pad(f.getMonth() + 1)}`;
+  if (f.getDate() <= 5) { const a = new Date(f.getFullYear(), f.getMonth() - 1, 1); return `${a.getFullYear()}-${pad(a.getMonth() + 1)}`; }
+  return null;
+}
+function tarjetaCierreMes() {
+  const ym = mesPorCerrar();
+  if (!ym) return '';
+  const pend = S.d.metas.map((m, i) => [m, i]).filter(([m]) => !m.completada && m.titulo && mesesEntre(m.inicio, m.fin).includes(ym) && !m.hitos?.[ym]?.hecho && !m.hitos?.[ym]?.pospuesto);
+  if (!pend.length) return '';
+  const mes = MESES[Number(ym.split('-')[1]) - 1];
+  return `<section class="tarjeta cierre-mes">
+    <div class="fila"><img src="${metiImg('pensando')}" alt="" width="64"><div><strong>¿Cómo te fue en ${mes}?</strong><p class="suave" style="margin:2px 0 0">Si cumpliste tu logro del mes, márcalo y suma a tu avance.</p></div></div>
+    ${pend.map(([m, i]) => `<div class="cm-meta"><strong>${esc(m.titulo)}</strong>${m.hitos?.[ym]?.texto ? `<span class="suave">Tu logro de ${mes}: ${esc(m.hitos[ym].texto)}</span>` : ''}
+      <div class="acciones"><button class="btn chico" data-act="marcarMes" data-arg="${i}:${ym}">${ic('check')} ¡Lo logré!</button><button class="btn-link" data-act="posponerMes" data-arg="${i}:${ym}">Aún no</button></div></div>`).join('')}
+  </section>`;
+}
+
+/* Ideas de logro mensual según el área de la meta */
+const IDEAS_MES = {
+  'Finanzas': ['Separé mi primer ahorro y anoté mis gastos del mes', ['Llevo el {p}% de mi meta', 'Mantuve mi ahorro todas las semanas', 'Revisé mis gastos y recorté uno que no necesitaba']],
+  'Salud y cuerpo': ['Definí mi rutina y la cumplí 3 semanas', ['Cumplí mi rutina casi todas las semanas', 'Subí un poco la meta: más tiempo o más días', 'Medí mi avance y voy en el {p}% del camino']],
+  'Familia': ['Acordamos un momento fijo en familia', ['Cumplimos nuestro momento en familia cada semana', 'Organizamos una salida o actividad especial', 'Hablamos de cómo vamos y ajustamos']],
+  'Pareja y amor': ['Hablamos de lo que queremos este año', ['Tuvimos una cita a solas este mes', 'Cumplimos nuestro acuerdo de cada semana', 'Hicimos algo nuevo juntos']],
+  'Trabajo o negocio': ['Definí mi primer paso y lo cumplí', ['Llevo el {p}% de mi meta', 'Logré una venta, cliente o avance concreto', 'Revisé mis números y ajusté lo que no funcionó']],
+  'Crecimiento personal': ['Elegí mi curso, libro o recurso y empecé', ['Avancé el {p}% de lo que me propuse', 'Practiqué lo aprendido cada semana', 'Apliqué algo nuevo que aprendí']],
+  'Diversión y descanso': ['Reservé en mi agenda un tiempo solo para mí', ['Cumplí mi tiempo de descanso cada semana', 'Hice algo nuevo que disfruté', 'Desconecté un día completo']],
+  'Espiritualidad': ['Elegí mi práctica y empecé', ['Mantuve mi práctica casi todos los días', 'Dediqué un momento a agradecer cada semana', 'Me regalé un tiempo de silencio o retiro']],
+  '': ['Di el primer paso y lo cumplí', ['Llevo el {p}% del camino', 'Fui constante con mis acciones semanales', 'Revisé cómo voy y ajusté mi plan']],
+};
+function ideaMes(m, k, n) {
+  const [ini, medios] = IDEAS_MES[m.area] || IDEAS_MES[''];
+  if (k === n - 1) return `Lo logré: ${corta(m.como || m.titulo || 'mi meta', 70)}`;
+  if (k === 0) return ini;
+  return medios[(k - 1) % medios.length].replace('{p}', Math.round(((k + 1) / n) * 100));
+}
+const corta = (t, n) => { t = String(t).trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 function metaActivaEn(m, fecha) {
   if (!m.inicio || !m.fin) return true;
   const lunes = fechaISO(lunesDe(fecha));
@@ -866,6 +923,7 @@ VISTAS.inicio = () => {
     </section>
 
     ${metiCard(metiDiario())}
+    ${tarjetaCierreMes()}
     ${tarjetaRecordatorios()}
 
     <section class="rejilla">
@@ -946,7 +1004,7 @@ VISTAS.metas = () => {
   return `
     <p class="mano">Pocas metas, bien hechas</p>
     <h1>Mis metas ${ANIO}</h1>
-    <p>Puedes tener hasta ${CONFIG.maxMetas}. Te recomendamos empezar con 3 a 5: cada una se divide sola en meses y acciones semanales.</p>
+    <p>Puedes tener hasta ${CONFIG.maxMetas}. Te recomendamos empezar con 3 a 5: cada una se organiza en meses y sus acciones aparecen solas cada semana en tu checklist.</p>
     ${ms.map((m, i) => `<a class="tarjeta tarjeta-link" href="#meta/${m.id}">
         <div class="fila entre"><span class="chip">${esc(m.area || 'Sin área')}</span>${m.completada ? '<span class="chip">¡Lograda!</span>' : `<span class="chip rosa">${Math.round(progresoMeta(m))}%</span>`}</div>
         <h3 style="margin-top:8px">${i + 1}. ${esc(m.titulo || 'Meta sin título')}</h3>
@@ -1001,11 +1059,12 @@ VISTAS.meta = (id) => {
     <section class="tarjeta">
       <h2>4. Tu plan mes a mes</h2>
       ${!meses.length ? '<p class="suave">Elige tus fechas de inicio y fin, y aquí aparecerá tu desglose por trimestre y mes.</p>' : `
-        <p class="suave">Escribe un pequeño logro para cada mes y márcalo cuando lo cumplas. Tu avance se calcula con esto.</p>
+        <p class="suave">Escribe un pequeño logro para cada mes y márcalo cuando lo cumplas. Tu avance suma estos meses y los checks de cada semana.</p>
+        ${meses.some((ym) => !m.hitos?.[ym]?.texto) ? `<button class="btn chico claro" data-act="sugerirHitos" data-arg="${i}">${ic('estrella')} Sugerirme logros</button>` : ''}
         ${Object.entries(porTrim).map(([t, ms]) => `<div class="trimestre"><h3>${t}</h3>${ms.map((ym) => `
-          <div class="mes"><input type="checkbox" data-bind="${b}.hitos.${ym}.hecho" ${m.hitos?.[ym]?.hecho ? 'checked' : ''} aria-label="Logrado ${nombreMes(ym)}">
-            <div><div class="nombre-mes">${nombreMes(ym)}</div><input type="text" data-bind="${b}.hitos.${ym}.texto" value="${esc(m.hitos?.[ym]?.texto || '')}" maxlength="90" placeholder="¿Qué habré logrado este mes?"></div></div>`).join('')}</div>`).join('')}
-        <div style="margin-top:12px">${barra(progresoMeta(m))}</div>`}
+          <div class="mes"><input type="checkbox" data-bind="${b}.hitos.${ym}.hecho" data-rerender="1" ${m.hitos?.[ym]?.hecho ? 'checked' : ''} aria-label="Logrado ${nombreMes(ym)}">
+            <div><div class="nombre-mes">${nombreMes(ym)}</div><input type="text" data-bind="${b}.hitos.${ym}.texto" value="${esc(m.hitos?.[ym]?.texto || '')}" maxlength="90" placeholder="Ej: ${esc(ideaMes(m, meses.indexOf(ym), meses.length))}"></div></div>`).join('')}</div>`).join('')}
+        ${(() => { const a = detalleAvance(m); return `<div style="margin-top:12px">${barra(a.pct)}</div><p class="suave" style="margin-top:6px">Avance ${Math.round(a.pct)}% · ${a.totalChecks ? `${a.checks} de ${a.totalChecks} checks semanales` : 'sin acciones semanales'}${a.usaMeses ? ` · ${a.mesesHechos} de ${a.meses} meses logrados` : ''}</p>`; })()}`}
     </section>
 
     <section class="tarjeta">
@@ -1752,6 +1811,22 @@ const ACCIONES = {
     const todosAntes = S.d.habitos.every((x) => x.dias?.[f]);
     h.dias[f] = !h.dias[f]; cambio(); render();
     if (!todosAntes && S.d.habitos.length > 1 && f === hoyISO() && S.d.habitos.every((x) => x.dias?.[f])) metiPopup({ img: 'corazon', titulo: '¡Hábitos de hoy, listos!', texto: `Cumpliste tus ${S.d.habitos.length} hábitos de hoy. Así, sin hacer ruido, se construye un gran año.` });
+  },
+  marcarMes(arg) {
+    const [i, ym] = arg.split(':'); const m = S.d.metas[Number(i)]; if (!m) return;
+    m.hitos ||= {}; m.hitos[ym] = { ...(m.hitos[ym] || {}), hecho: true }; cambio(); render();
+    metiPopup({ img: 'celebra', titulo: `¡${MESES[Number(ym.split('-')[1]) - 1][0].toUpperCase() + MESES[Number(ym.split('-')[1]) - 1].slice(1)} logrado!`, texto: `Un mes más cerca de «${m.titulo}». Ya vas en ${Math.round(progresoMeta(m))}% de tu meta.` });
+  },
+  posponerMes(arg) {
+    const [i, ym] = arg.split(':'); const m = S.d.metas[Number(i)]; if (!m) return;
+    m.hitos ||= {}; m.hitos[ym] = { ...(m.hitos[ym] || {}), pospuesto: true }; cambio(); render();
+    toast('Está bien. Un mes no define tu año: sigue con tus acciones de la semana.');
+  },
+  sugerirHitos(i) {
+    const m = S.d.metas[Number(i)]; if (!m) return;
+    const meses = mesesEntre(m.inicio, m.fin); m.hitos ||= {};
+    meses.forEach((ym, k) => { if (!m.hitos[ym]?.texto) m.hitos[ym] = { ...(m.hitos[ym] || {}), texto: ideaMes(m, k, meses.length) }; });
+    cambio(); render(); toast('Te dejé ideas en los meses vacíos. Cámbialas a tu medida.');
   },
   lograrMeta(id) {
     const m = S.d.metas.find((x) => x.id === id);

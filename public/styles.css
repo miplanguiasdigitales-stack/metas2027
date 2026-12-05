@@ -546,3 +546,8 @@ body.es-admin .solo-admin { display: inline-flex !important; }
 .tarjeta.recordar { background: color-mix(in srgb, var(--Menta, #AAD5BC) 22%, #fff); }
 #notis { transition: box-shadow .4s, transform .4s; }
 #notis.resalta { box-shadow: 0 0 0 3px var(--Rosa, #EC7DA6), 0 10px 26px rgba(236, 125, 166, .25); transform: scale(1.01); }
+
+/* Cierre de mes en el inicio */
+.tarjeta.cierre-mes { background: color-mix(in srgb, var(--Rosa, #EC7DA6) 10%, #fff); }
+.cierre-mes .cm-meta { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--linea, #f3d6e1); display: flex; flex-direction: column; gap: 2px; }
+.cierre-mes .cm-meta .acciones { margin-top: 6px; }
