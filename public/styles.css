@@ -541,3 +541,8 @@ body.es-admin .solo-admin { display: inline-flex !important; }
 .rueda-item.on { color: var(--ciruela, #5a2a45); transform: scale(1.12); }
 .ruedas-sep { position: relative; font: 700 24px 'Archivo', sans-serif; color: var(--ciruela, #5a2a45); }
 .rueda:focus-visible { box-shadow: 0 0 0 2px var(--Rosa, #EC7DA6); border-radius: 12px; }
+
+/* Tarjeta de recordatorios en el inicio y resaltado al llegar a Mi cuenta */
+.tarjeta.recordar { background: color-mix(in srgb, var(--Menta, #AAD5BC) 22%, #fff); }
+#notis { transition: box-shadow .4s, transform .4s; }
+#notis.resalta { box-shadow: 0 0 0 3px var(--Rosa, #EC7DA6), 0 10px 26px rgba(236, 125, 166, .25); transform: scale(1.01); }

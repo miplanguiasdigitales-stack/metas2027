@@ -556,6 +556,22 @@ function tarjetaInstalar(compacta = false) {
   </section>`;
 }
 
+/* Tarjeta para activar los recordatorios de Lumi desde el inicio */
+function tarjetaRecordatorios() {
+  try {
+    if (localStorage.getItem('mp_notis')) return '';
+    if (Date.now() < Number(localStorage.getItem('mp_notis_luego') || 0)) return '';
+  } catch (e) { return ''; }
+  if (esIOS() && !instalada()) return '';
+  return `<section class="tarjeta instalar recordar">
+    <img src="${metiImg('guino')}" alt="" width="70">
+    <div><strong>¿Te aviso cada día?</strong>
+      <p class="suave">Elige tu hora y Lumi te recuerda marcar tu avance, con tus propias metas.</p>
+      <div class="acciones" style="margin-top:6px"><button class="btn chico" data-act="irNotis">${ic('campana')} Activar recordatorios</button>
+      <button class="btn-link" data-act="notisLuego">Ahora no</button></div></div>
+  </section>`;
+}
+
 function guiaInstalar() {
   const pasos = (lista) => `<ol class="pasos-inst">${lista.map(([icono, txt]) => `<li><span class="paso-ico">${icono}</span><span>${txt}</span></li>`).join('')}</ol>`;
   const icCompartir = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
@@ -656,6 +672,7 @@ VISTAS.apps = () => {
     ${metiCard(metiDiario(), tieneAcceso('metas2027') ? '<a class="btn chico" href="#semana" style="margin-top:8px">Registrar mi avance</a>' : '')}
     ${S.perfil?.es_admin ? `<a class="tarjeta tarjeta-link fila admin-acceso" href="#admin">${icono('corona', 'ciruela')}<div style="flex:1"><strong>Panel MI PLAN</strong><br><span class="suave">Activar apps y ayudar a las clientas</span></div><span class="chip rosa" id="badgeAdmin" hidden></span></a>` : ''}
     ${tarjetaInstalar(true)}
+    ${tieneAcceso('metas2027') ? tarjetaRecordatorios() : ''}
     ${mias.length ? `<h2 class="subrayado">Mis apps</h2>${mias.map(tarjeta).join('')}` : ''}
     <h2 class="subrayado">${mias.length ? 'Más apps de MI PLAN' : 'Apps de MI PLAN'}</h2>
     ${otras.map(tarjeta).join('')}
@@ -720,7 +737,15 @@ VISTAS.cuenta = () => {
   <button class="btn borde bloque" data-act="salir">${ic('salir')} Cerrar sesión</button>`;
 };
 VISTAS.cuenta.despues = () => {
-  pintarNotis();
+  pintarNotis().then(() => {
+    let ir = false;
+    try { ir = sessionStorage.getItem('mp_ir_notis'); sessionStorage.removeItem('mp_ir_notis'); } catch (e) { /* nada */ }
+    const card = document.getElementById('notis');
+    if (!ir || !card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('resalta');
+    setTimeout(() => card.classList.remove('resalta'), 2600);
+  });
   const nom = document.getElementById('nombreCuenta');
   let t;
   nom.addEventListener('input', () => {
@@ -841,7 +866,7 @@ VISTAS.inicio = () => {
     </section>
 
     ${metiCard(metiDiario())}
-    ${(() => { try { return localStorage.getItem('mp_notis'); } catch (e) { return '1'; } })() ? '' : `<a class="tarjeta tarjeta-link fila" href="#cuenta">${icono('campana', 'frambuesa')}<div><strong>¿Quieres que Lumi te recuerde cada día?</strong><br><span class="suave">Activa los recordatorios diarios en 1 minuto</span></div></a>`}
+    ${tarjetaRecordatorios()}
 
     <section class="rejilla">
       <a class="tarjeta tarjeta-link rosa" href="#metas"><div class="num-grande">${Math.round(pg)}%</div><p class="suave" style="margin:.4rem 0">avance del año</p>${barra(pg)}</a>
@@ -1766,6 +1791,8 @@ const ACCIONES = {
     }
     guiaInstalar();
   },
+  irNotis() { try { sessionStorage.setItem('mp_ir_notis', '1'); } catch (e) { /* nada */ } location.hash = '#cuenta'; },
+  notisLuego() { try { localStorage.setItem('mp_notis_luego', String(Date.now() + 3 * 86400000)); } catch (e) { /* nada */ } render(); },
   instalarLuego() { try { localStorage.setItem('mp_instalar_luego', String(Date.now() + 3 * 86400000)); } catch (e) { /* nada */ } render(); },
   opcImprimir(k, el) { OPC_IMPRIMIR[k] = el.checked; render(); },
   quiero(id) {
