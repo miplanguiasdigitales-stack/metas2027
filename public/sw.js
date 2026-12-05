@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla aunque la señal sea débil.
-const CACHE = 'miplan-v5';
+const CACHE = 'miplan-v6';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'favicon.png', 'logo.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-// Recordatorios diarios de Meti
+// Recordatorios diarios de Lumi
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }

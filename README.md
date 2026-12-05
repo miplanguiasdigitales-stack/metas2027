@@ -14,7 +14,7 @@ App web instalable en el celular. Una sola cuenta por clienta; cada app (Metas 2
 
 ## Soporte
 - Olvidó su contraseña: ella usa "Olvidé mi contraseña" (debe abrir el ÚLTIMO correo). Si no llega: Panel → "Clave temporal" → enviársela por WhatsApp; ella la cambia en Mi cuenta.
-- Recordatorios de Meti: cada clienta los activa en Mi cuenta y elige la hora. En iPhone necesita instalar la app primero.
+- Recordatorios de Lumi: cada clienta los activa en Mi cuenta y elige la hora. En iPhone necesita instalar la app primero.
 
 ## Agregar una app nueva
 1. Agregar el producto en la tabla `productos` (Supabase) y en `CONFIG.productos` de `public/config.js`.

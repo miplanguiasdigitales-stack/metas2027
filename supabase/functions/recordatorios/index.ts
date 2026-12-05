@@ -1,4 +1,4 @@
-// Recordatorios diarios de Meti (notificaciones push).
+// Recordatorios diarios de Lumi (notificaciones push).
 // - Llamada por el cron cada hora con el encabezado x-cron: envía a quien eligió esa hora en su zona horaria.
 // - Llamada por una clienta con su sesión: le envía una notificación de prueba solo a ella.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -28,12 +28,12 @@ const corto = (s: string | undefined, n = 90) => {
   return t.length > n ? t.slice(0, n - 1) + "…" : t;
 };
 
-// Mensaje de Meti armado con lo que la clienta escribió en su meta (para qué, obstáculo, plan B, recompensa)
+// Mensaje de Lumi armado con lo que la clienta escribió en su meta (para qué, obstáculo, plan B, recompensa)
 function mensaje(nombre: string, metas: Meta[], dia: number, fechaLocal: Date) {
   const hola = nombre ? `${nombre}, ` : "";
   const activas = metas.filter((m) => !m.completada && m.titulo);
   if (!activas.length) {
-    return { titulo: "Meti te espera", cuerpo: `${hola}2 minutos hoy para escribir o revisar tus metas. Un plan claro empieza con una página.`, imagen: "pulgar" };
+    return { titulo: "Lumi te espera", cuerpo: `${hola}2 minutos hoy para escribir o revisar tus metas. Un plan claro empieza con una página.`, imagen: "pulgar" };
   }
   const m = activas[dia % activas.length];
   const wk = claveSemana(fechaLocal);
@@ -41,10 +41,10 @@ function mensaje(nombre: string, metas: Meta[], dia: number, fechaLocal: Date) {
   const hechas = (m.hechos?.[wk] || []).length;
   const opciones: { titulo: string; cuerpo: string; imagen: string }[] = [];
   if (m.porque) opciones.push({ titulo: "¿Marcamos tu avance de hoy?", cuerpo: `${hola}recuerda por qué empezaste «${corto(m.titulo, 40)}»: ${corto(m.porque)}`, imagen: "corazon" });
-  if (m.planb) opciones.push({ titulo: "Meti tiene tu plan B", cuerpo: m.obstaculo ? `Si hoy aparece «${corto(m.obstaculo, 45)}», tu plan B es: ${corto(m.planb)}` : `Si hoy cuesta, recuerda tu plan B: ${corto(m.planb)}`, imagen: "pensando" });
+  if (m.planb) opciones.push({ titulo: "Lumi tiene tu plan B", cuerpo: m.obstaculo ? `Si hoy aparece «${corto(m.obstaculo, 45)}», tu plan B es: ${corto(m.planb)}` : `Si hoy cuesta, recuerda tu plan B: ${corto(m.planb)}`, imagen: "pensando" });
   if (m.recompensa) opciones.push({ titulo: "Cada check cuenta", cuerpo: `Cada paso te acerca a celebrar con: ${corto(m.recompensa)}. ¿Marcamos el de hoy?`, imagen: "emocionada" });
   if (total) opciones.push({ titulo: "Tu semana va así", cuerpo: hechas >= total ? `¡Ya completaste tu semana en «${corto(m.titulo, 40)}»! Pasa a ver tu avance.` : `Llevas ${hechas} de ${total} acciones en «${corto(m.titulo, 40)}». ¡Vamos por una más!`, imagen: hechas >= total ? "celebra" : "salta" });
-  opciones.push({ titulo: "Hola, soy Meti", cuerpo: `${hola}2 minutos para registrar tu avance de hoy. Paso a paso también se llega.`, imagen: "pulgar" });
+  opciones.push({ titulo: "Hola, soy Lumi", cuerpo: `${hola}2 minutos para registrar tu avance de hoy. Paso a paso también se llega.`, imagen: "pulgar" });
   return opciones[dia % opciones.length];
 }
 

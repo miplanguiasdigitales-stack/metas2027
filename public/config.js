@@ -22,7 +22,7 @@ export const CONFIG = {
     {
       id: 'metas2027', nombre: 'Metas 2027 + Vision Board', icono: 'meta', color: 'rosa', ruta: '#inicio', disponible: true,
       resumen: 'Tus metas convertidas en un plan mes a mes, tu semana y tu vision board.',
-      incluye: ['Hasta 10 metas guiadas, divididas solas en meses y acciones semanales', 'Checklist semanal y hasta 10 hábitos', 'Vision board con guía, en cuadrícula, mosaico o collage', 'Cierre 2026, rueda de la vida y revisiones mensuales', 'Meti te recuerda y te felicita cada día'],
+      incluye: ['Hasta 10 metas guiadas, divididas solas en meses y acciones semanales', 'Checklist semanal y hasta 10 hábitos', 'Vision board con guía, en cuadrícula, mosaico o collage', 'Cierre 2026, rueda de la vida y revisiones mensuales', 'Lumi te recuerda y te felicita cada día'],
     },
     { id: 'finanzas', nombre: 'Finanzas en orden', icono: 'grafico', color: 'menta', disponible: false, resumen: 'Tu presupuesto, gastos y ahorro con cálculos automáticos.' },
     { id: 'cocina', nombre: 'Mamá, ¿qué cocinamos hoy?', icono: 'corazon', color: 'rosaclaro', disponible: false, resumen: 'Menú del mes y lista de compras que se arman solos.' },

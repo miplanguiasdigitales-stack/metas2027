@@ -139,11 +139,11 @@ document.addEventListener('click', (e) => {
   b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
 });
 
-/* ================= Meti, la mascota ================= */
+/* ================= Lumi, la mascota ================= */
 const metiImg = (n) => `meti/${n}.webp`;
 const corto = (s, n = 90) => { const t = String(s || '').trim().replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
-// Mensaje del día de Meti: divertido y armado con lo que la clienta escribió en "Para qué" y en "Prepárate para los días difíciles"
+// Mensaje del día de Lumi: divertido y armado con lo que la clienta escribió en "Para qué" y en "Prepárate para los días difíciles"
 const minus = (t) => { const x = String(t || '').trim(); return x.charAt(0).toLowerCase() + x.slice(1); };
 function metiDiario() {
   const nom = nombrePila();
@@ -187,17 +187,17 @@ function metiDiario() {
   return op[dia % op.length];
 }
 const metiCard = (msg, extra = '') => `<section class="meti-card">
-  <img src="${metiImg(msg.img)}" alt="Meti" width="96" height="96">
-  <div class="burbuja"><span class="meti-firma">Meti</span><p class="meti-voz">${esc(msg.texto)}</p>${extra}</div>
+  <img src="${metiImg(msg.img)}" alt="Lumi" width="96" height="96">
+  <div class="burbuja"><span class="meti-firma">Lumi</span><p class="meti-voz">${esc(msg.texto)}</p>${extra}</div>
 </section>`;
 
 function cerrarOverlay(el) { el.classList.add('saliendo'); setTimeout(() => el.remove(), 220); }
-function metiPopup({ img = 'celebra', titulo, texto, extra = '', boton = '¡Gracias, Meti!' }) {
+function metiPopup({ img = 'celebra', titulo, texto, extra = '', boton = '¡Gracias, Lumi!' }) {
   const o = document.createElement('div');
   o.className = 'overlay';
   o.setAttribute('role', 'dialog');
   o.setAttribute('aria-modal', 'true');
-  o.innerHTML = `<div class="popup"><img src="${metiImg(img)}" alt="Meti" class="popup-meti">
+  o.innerHTML = `<div class="popup"><img src="${metiImg(img)}" alt="Lumi" class="popup-meti">
     <h2>${esc(titulo)}</h2><p class="meti-voz">${esc(texto)}</p>${extra}
     <button class="btn bloque" data-cerrar>${esc(boton)}</button></div>`;
   o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-cerrar]')) cerrarOverlay(o); });
@@ -206,7 +206,7 @@ function metiPopup({ img = 'celebra', titulo, texto, extra = '', boton = '¡Grac
   return o;
 }
 
-// Celebración grande al lograr una meta: animación de Meti, confeti de la marca y su recompensa
+// Celebración grande al lograr una meta: animación de Lumi, confeti de la marca y su recompensa
 function celebrarMeta(m) {
   const nom = nombrePila();
   const formas = ['estrella', 'check', 'corazon', 'circulo'];
@@ -226,7 +226,7 @@ function celebrarMeta(m) {
   </div>`;
   o.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar]')) cerrarOverlay(o); });
   const v = o.querySelector('video');
-  v.addEventListener('error', () => { v.parentElement.innerHTML = `<img src="${metiImg('trofeo')}" alt="Meti con un trofeo">`; });
+  v.addEventListener('error', () => { v.parentElement.innerHTML = `<img src="${metiImg('trofeo')}" alt="Lumi con un trofeo">`; });
   document.body.appendChild(o);
   v.play?.().catch(() => {});
   navigator.vibrate?.([60, 40, 140]);
@@ -271,7 +271,7 @@ async function pintarNotis() {
   const calendario = `<button class="btn chico claro" data-act="icsDiario">${ic('calendario')} Recordatorio diario en mi calendario</button>`;
   if (!soportaPush()) {
     box.innerHTML = esIOS() && !instalada()
-      ? `<p>En iPhone, Meti solo puede avisarte si la app está instalada.</p><p class="suave">Toca Compartir → “Agregar a inicio”, abre MI PLAN desde el ícono y vuelve aquí.</p>${calendario}`
+      ? `<p>En iPhone, Lumi solo puede avisarte si la app está instalada.</p><p class="suave">Toca Compartir → “Agregar a inicio”, abre MI PLAN desde el ícono y vuelve aquí.</p>${calendario}`
       : `<p class="suave">Este navegador no permite notificaciones. Puedes usar el recordatorio de calendario.</p>${calendario}`;
     return;
   }
@@ -284,10 +284,10 @@ async function pintarNotis() {
   if (sub) ({ data: fila } = await sb.from('suscripciones_push').select('hora').eq('endpoint', sub.endpoint).maybeSingle());
   const hora = fila?.hora ?? 20;
   box.innerHTML = fila
-    ? `<p class="fila"><span class="chip">Activas</span> Meti te escribe todos los días.</p>
+    ? `<p class="fila"><span class="chip">Activas</span> Lumi te escribe todos los días.</p>
        <label>Hora del recordatorio</label><select id="horaNotis">${opcionesHora(hora)}</select>
        <div class="acciones"><button class="btn chico" data-act="probarNotis">Enviarme una de prueba</button><button class="btn chico borde" data-act="desactivarNotis">Desactivar</button></div>`
-    : `<p>Meti te escribe una vez al día para recordarte registrar tu avance, con mensajes armados con tus propias metas.</p>
+    : `<p>Lumi te escribe una vez al día para recordarte registrar tu avance, con mensajes armados con tus propias metas.</p>
        <label>¿A qué hora te viene mejor?</label><select id="horaNotis">${opcionesHora(hora)}</select>
        <div class="acciones"><button class="btn" data-act="activarNotis">${ic('campana')} Activar recordatorios</button></div>
        <p class="suave" style="margin-top:10px">¿Prefieres tu calendario?</p>${calendario}`;
@@ -482,6 +482,86 @@ function progresoGeneral() {
   return ms.reduce((a, m) => a + (m.completada ? 100 : progresoMeta(m)), 0) / ms.length;
 }
 
+
+/* ================= Instalar la app (un toque en Android, guía visual en iPhone) ================= */
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  promptInstalar = e;
+  if (S.user && ['apps', 'cuenta', 'inicio'].includes(S.ruta)) render();
+});
+window.addEventListener('appinstalled', () => {
+  promptInstalar = null;
+  try { localStorage.setItem('mp_instalada', '1'); } catch (e) { /* nada */ }
+  toast('¡Listo! MI PLAN ya está en tu pantalla de inicio');
+  if (S.user) render();
+});
+const esAndroid = () => /android/i.test(navigator.userAgent);
+const esCelular = () => esAndroid() || esIOS();
+// Navegadores internos de WhatsApp, Instagram, Facebook o TikTok: desde ahí no se puede instalar
+const navegadorInterno = () => /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Snapchat|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent);
+const yaInstalada = () => { try { return instalada() || localStorage.getItem('mp_instalada') === '1'; } catch (e) { return instalada(); } };
+const ocultoHasta = () => { try { return Number(localStorage.getItem('mp_instalar_luego') || 0); } catch (e) { return 0; } };
+
+function tarjetaInstalar(compacta = false) {
+  if (instalada() || (!esCelular() && !promptInstalar)) return '';
+  if (compacta && Date.now() < ocultoHasta()) return '';
+  return `<section class="tarjeta instalar">
+    <img src="${metiImg('salta')}" alt="" width="70">
+    <div><strong>Lleva MI PLAN en tu celular</strong>
+      <p class="suave">Como una app: un toque y entras directo. Gratis, sin Play Store.</p>
+      <div class="acciones" style="margin-top:6px"><button class="btn chico" data-act="instalar">${ic('descargar')} Instalar</button>
+      ${compacta ? '<button class="btn-link" data-act="instalarLuego">Ahora no</button>' : ''}</div></div>
+  </section>`;
+}
+
+function guiaInstalar() {
+  const pasos = (lista) => `<ol class="pasos-inst">${lista.map(([icono, txt]) => `<li><span class="paso-ico">${icono}</span><span>${txt}</span></li>`).join('')}</ol>`;
+  const icCompartir = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const icMas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  const icPuntos = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  let titulo, cuerpo, flecha = '';
+  if (navegadorInterno()) {
+    titulo = 'Primero, ábrela en tu navegador';
+    cuerpo = `<p class="meti-voz">Estás viendo MI PLAN dentro de WhatsApp, Instagram o TikTok, y desde ahí no se puede instalar. ¡Es facilito!</p>
+      ${pasos(esIOS()
+        ? [[icPuntos, 'Toca los tres puntitos <b>···</b> o el ícono de brújula, arriba o abajo de la pantalla.'], [icCompartir, 'Elige <b>“Abrir en Safari”</b>.'], [icMas, 'Ya en Safari, vuelve a tocar <b>Instalar</b>.']]
+        : [[icPuntos, 'Toca los tres puntitos <b>⋮</b> arriba a la derecha.'], [icCompartir, 'Elige <b>“Abrir en Chrome”</b> o “Abrir en el navegador”.'], [icMas, 'Ya en Chrome, vuelve a tocar <b>Instalar</b>.']])}
+      <button class="btn bloque claro" data-copiar>Copiar el enlace para pegarlo en el navegador</button>`;
+  } else if (esIOS()) {
+    const enSafari = /Safari/i.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|GSA/i.test(navigator.userAgent);
+    titulo = 'Instala MI PLAN en tu iPhone';
+    cuerpo = `<p class="meti-voz">Son 3 toques y quedo en tu pantalla de inicio, junto a tus otras apps.</p>
+      ${pasos([[icCompartir, `Toca el botón <b>Compartir</b> ${enSafari ? '(abajo, en el centro de la pantalla)' : '(arriba, junto a la barra de direcciones)'}.`], [icMas, 'Desliza hacia abajo y toca <b>“Agregar a inicio”</b>.'], ['<b>OK</b>', 'Toca <b>“Agregar”</b> arriba a la derecha. ¡Listo!']])}`;
+    if (enSafari) flecha = '<div class="flecha-inst" aria-hidden="true"><span>Aquí abajo</span>↓</div>';
+  } else if (esAndroid()) {
+    titulo = 'Instala MI PLAN en tu celular';
+    cuerpo = `<p class="meti-voz">Son 2 toques y quedo en tu pantalla de inicio, junto a tus otras apps.</p>
+      ${pasos([[icPuntos, 'Toca los tres puntitos <b>⋮</b> arriba a la derecha de Chrome.'], [icMas, 'Toca <b>“Instalar app”</b> o <b>“Agregar a la pantalla principal”</b> y confirma.']])}
+      <p class="suave">¿No aparece? Abre este enlace en Google Chrome.</p>
+      <button class="btn bloque claro" data-copiar>Copiar el enlace</button>`;
+  } else {
+    titulo = 'Instala MI PLAN en tu computadora';
+    cuerpo = `<p class="meti-voz">Busca el ícono de instalar en la barra de direcciones de Chrome o Edge (una pantallita con una flecha) y haz clic en “Instalar”.</p>`;
+  }
+  const o = metiPopup({ img: 'pulgar', titulo, texto: '', extra: cuerpo + flecha, boton: 'Entendido' });
+  o.querySelector('.popup > p.meti-voz:empty')?.remove();
+  o.querySelector('[data-copiar]')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(URL_APP); toast('Enlace copiado'); } catch (e) { prompt('Copia este enlace:', URL_APP); }
+  });
+}
+
+/* Panel MI PLAN: aviso de cuentas nuevas para las administradoras */
+async function contarSinApp() {
+  if (!S.perfil?.es_admin) return null;
+  const [{ data: perfiles }, { data: acc }] = await Promise.all([
+    sb.from('profiles').select('id,es_admin,estado').limit(2000),
+    sb.from('accesos').select('user_id'),
+  ]);
+  const con = new Set((acc || []).map((a) => a.user_id));
+  return (perfiles || []).filter((p) => !p.es_admin && p.estado !== 'suspendida' && !con.has(p.id)).length;
+}
+
 /* ================= Router ================= */
 const VISTAS = {};
 const RUTAS_METAS = new Set(['inicio', 'metas', 'meta', 'semana', 'vision', 'guia', 'mas', 'cierre', 'rueda', 'habitos', 'revisiones', 'revision', 'imprimir', 'bienvenida']);
@@ -533,10 +613,19 @@ VISTAS.apps = () => {
     <p class="mano">Hola${nom ? ', ' + esc(nom) : ''}</p>
     <h1>Tu espacio MI PLAN</h1>
     ${metiCard(metiDiario(), tieneAcceso('metas2027') ? '<a class="btn chico" href="#semana" style="margin-top:8px">Registrar mi avance</a>' : '')}
+    ${S.perfil?.es_admin ? `<a class="tarjeta tarjeta-link fila admin-acceso" href="#admin">${icono('corona', 'ciruela')}<div style="flex:1"><strong>Panel MI PLAN</strong><br><span class="suave">Activar apps y ayudar a las clientas</span></div><span class="chip rosa" id="badgeAdmin" hidden></span></a>` : ''}
+    ${tarjetaInstalar(true)}
     ${mias.length ? `<h2 class="subrayado">Mis apps</h2>${mias.map(tarjeta).join('')}` : ''}
     <h2 class="subrayado">${mias.length ? 'Más apps de MI PLAN' : 'Apps de MI PLAN'}</h2>
     ${otras.map(tarjeta).join('')}
     ${comunidad('Únete a la comunidad MI PLAN')}`;
+};
+
+VISTAS.apps.despues = async () => {
+  if (!S.perfil?.es_admin) return;
+  const n = await contarSinApp();
+  const b = document.getElementById('badgeAdmin');
+  if (b && n) { b.textContent = `${n} sin app`; b.hidden = false; }
 };
 
 /* ================= Vista: detalle de una app (para comprarla) ================= */
@@ -547,7 +636,7 @@ VISTAS.producto = (id) => {
   return `
     <a href="#apps" class="btn-link">← Mis apps</a>
     <section class="heroe producto-heroe">
-      <img src="${metiImg('emocionada')}" alt="Meti" class="producto-meti">
+      <img src="${metiImg('emocionada')}" alt="Lumi" class="producto-meti">
       <span class="etiqueta">App de MI PLAN</span>
       <h1>${esc(p.nombre)}</h1>
       <p>${esc(p.resumen)}</p>
@@ -576,7 +665,7 @@ VISTAS.cuenta = () => {
       <span class="muestra"><i style="background:${t.Rosa}"></i><i style="background:${t.Menta}"></i><i style="background:${t.frambuesa}"></i></span>${esc(t.nombre)}</button>`).join('')}</div>
   </div>
   <div class="tarjeta" id="notis">
-    <div class="fila"><img src="${metiImg('pulgar')}" alt="" width="56"><h3 style="margin:0">Recordatorios de Meti</h3></div>
+    <div class="fila"><img src="${metiImg('pulgar')}" alt="" width="56"><h3 style="margin:0">Recordatorios de Lumi</h3></div>
     <div id="notisBox"><p class="suave">Revisando…</p></div>
   </div>
   <form class="tarjeta" id="formCambioClave">
@@ -585,10 +674,7 @@ VISTAS.cuenta = () => {
     <p class="error" id="errCambio"></p>
     <button class="btn chico oscuro">Guardar contraseña</button>
   </form>
-  <div class="tarjeta">
-    <h3>Instalar en mi celular</h3>
-    <p class="suave"><strong>Android (Chrome):</strong> menú ⋮ → “Instalar app” o “Agregar a la pantalla principal”.<br><strong>iPhone (Safari):</strong> botón Compartir → “Agregar a inicio”.</p>
-  </div>
+  ${instalada() ? '<div class="tarjeta verde fila">' + icono('check', 'ciruela', true) + '<span>MI PLAN ya está instalada en este celular.</span></div>' : tarjetaInstalar(false) || `<div class="tarjeta"><h3>Instalar en mi celular</h3><p class="suave">Abre este enlace en tu celular y toca “Instalar”.</p><button class="btn chico" data-act="instalar">Ver cómo</button></div>`}
   ${S.perfil?.es_admin ? `<a class="tarjeta tarjeta-link fila" href="#admin">${icono('corona', 'ciruela')}<div><strong>Panel MI PLAN</strong><br><span class="suave">Dar acceso a las apps y ayudar a las clientas</span></div></a>` : ''}
   <button class="btn borde bloque" data-act="salir">${ic('salir')} Cerrar sesión</button>`;
 };
@@ -714,7 +800,7 @@ VISTAS.inicio = () => {
     </section>
 
     ${metiCard(metiDiario())}
-    ${(() => { try { return localStorage.getItem('mp_notis'); } catch (e) { return '1'; } })() ? '' : `<a class="tarjeta tarjeta-link fila" href="#cuenta">${icono('campana', 'frambuesa')}<div><strong>¿Quieres que Meti te recuerde cada día?</strong><br><span class="suave">Activa los recordatorios diarios en 1 minuto</span></div></a>`}
+    ${(() => { try { return localStorage.getItem('mp_notis'); } catch (e) { return '1'; } })() ? '' : `<a class="tarjeta tarjeta-link fila" href="#cuenta">${icono('campana', 'frambuesa')}<div><strong>¿Quieres que Lumi te recuerde cada día?</strong><br><span class="suave">Activa los recordatorios diarios en 1 minuto</span></div></a>`}
 
     <section class="rejilla">
       <a class="tarjeta tarjeta-link rosa" href="#metas"><div class="num-grande">${Math.round(pg)}%</div><p class="suave" style="margin:.4rem 0">avance del año</p>${barra(pg)}</a>
@@ -866,7 +952,7 @@ VISTAS.meta = (id) => {
     ${m.completada
       ? `<section class="tarjeta verde logro-hecho"><img src="${metiImg('trofeo')}" alt="" width="84"><div><strong>¡Meta lograda${m.lograda_en ? ' el ' + fechaLarga(m.lograda_en) : ''}!</strong>
           <div class="acciones" style="margin-top:6px"><button class="btn chico oscuro" data-act="verCelebracion" data-arg="${m.id}">Ver mi celebración</button><button class="btn chico" data-act="compartirLogro" data-arg="${m.id}">Compartir</button><button class="btn-link" data-act="desmarcarLograda" data-arg="${m.id}">Desmarcar</button></div></div></section>`
-      : `<section class="tarjeta lograr"><p class="suave">¿Ya llegaste? Márcala y Meti te prepara una celebración.</p><button class="btn bloque" data-act="lograrMeta" data-arg="${m.id}">${ic('estrella')} ¡Logré esta meta!</button></section>`}
+      : `<section class="tarjeta lograr"><p class="suave">¿Ya llegaste? Márcala y Lumi te prepara una celebración.</p><button class="btn bloque" data-act="lograrMeta" data-arg="${m.id}">${ic('estrella')} ¡Logré esta meta!</button></section>`}
 
     <div class="acciones"><a class="btn" style="flex:1" href="#semana">Ir a mi semana</a><button class="btn borde" data-act="borrarMeta" data-arg="${m.id}">Eliminar</button></div>
   `;
@@ -1012,16 +1098,27 @@ VISTAS.vision = () => {
 // Collage orgánico: fotos tipo polaroid con cinta, notas de papel y frases escritas a mano
 const azarDe = (id, n = 1) => { let h = 2166136261; for (const ch of String(id) + n) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
 const giro = (id) => ((azarDe(id) * 7) - 3.5).toFixed(1);
+// Textos del título del collage: traen un ejemplo, pero cada clienta los puede cambiar
+function textoVB(k) {
+  const v = S.d.vision;
+  if (v[k] !== undefined && v[k] !== null) return v[k];
+  return { titulo: 'Mi vida soñada', subtitulo: 'Vision Board', anio: String(ANIO), frase: S.d.perfil.palabra ? `Mi palabra: ${S.d.perfil.palabra}` : 'Estoy construyendo la vida que quiero.' }[k];
+}
 function tableroCollage(v) {
   return `<div class="tablero-collage" id="tablero">
-    <div class="c-titulo" style="--rot:-1.5deg"><small>Mi vida soñada</small><span class="c-vb">Vision Board</span><b>${ANIO}</b><p>${S.d.perfil.palabra ? 'Mi palabra: ' + esc(S.d.perfil.palabra) : 'Estoy construyendo la vida que quiero.'}</p></div>
+    <div class="c-titulo" style="--rot:-1.5deg">
+      <input class="c-in c-small" type="text" data-bind="vision.titulo" value="${esc(textoVB('titulo'))}" maxlength="28" aria-label="Texto de arriba" placeholder="Mi vida soñada">
+      <input class="c-in c-vb" type="text" data-bind="vision.subtitulo" value="${esc(textoVB('subtitulo'))}" maxlength="22" aria-label="Título" placeholder="Vision Board">
+      <input class="c-in c-anio" type="text" data-bind="vision.anio" value="${esc(textoVB('anio'))}" maxlength="10" aria-label="Año" placeholder="${ANIO}">
+      <input class="c-in c-frase" type="text" data-bind="vision.frase" value="${esc(textoVB('frase'))}" maxlength="60" aria-label="Frase" placeholder="Estoy construyendo la vida que quiero.">
+    </div>
     ${v.items.map((it, i) => it.tipo === 'img'
       ? `<figure class="polaroid" style="--rot:${giro(it.id)}deg"><span class="cinta ${i % 2 ? 'menta' : ''}"></span><img data-path="${esc(it.path)}" alt="Imagen de mi vision board" loading="lazy">
           <figcaption><input type="text" data-bind="vision.items.${i}.texto" value="${esc(it.texto || '')}" maxlength="30" placeholder="Escribe una frase" aria-label="Frase de la foto"></figcaption>
           <button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar foto">×</button></figure>`
       : `<div class="nota-papel ${['', 'menta', 'rosa'][i % 3]}" style="--rot:${giro(it.id)}deg"><span class="cinta ${i % 2 ? '' : 'menta'}"></span>${esc(it.texto)}<button class="quitar" data-act="quitarItem" data-arg="${it.id}" aria-label="Quitar frase">×</button></div>`).join('')}
   </div>
-  <p class="suave centro" style="margin-top:10px">Escribe una frase corta debajo de cada foto: así se verá en tu imagen.</p>`;
+  <p class="suave centro" style="margin-top:10px">Toca cualquier texto para cambiarlo: el título, el año, tu frase y la frase debajo de cada foto. Así se verá en tu imagen.</p>`;
 }
 
 VISTAS.vision.despues = async () => {
@@ -1186,12 +1283,19 @@ async function exportarCollage(formato) {
   g.shadowColor = 'rgba(84,38,56,.18)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
   g.fillStyle = papel; papelRasgado(g, -tw / 2, -th / 2, tw, th, 'titulo'); g.fill();
   g.shadowColor = 'transparent';
-  g.fillStyle = C.ciruela; g.font = '600 22px Archivo'; espaciado(g, 'MI VIDA SOÑADA', 0, -th / 2 + 58, 5);
-  g.font = '700 108px Caveat'; g.fillText('Vision Board', 0, -th / 2 + 160);
-  g.fillStyle = C.rosaclaro; redondeado(g, -70, -th / 2 + 186, 140, 46, 23); g.fill();
-  g.fillStyle = C.ciruela; g.font = '800 30px Archivo'; g.fillText(String(ANIO), 0, -th / 2 + 219);
+  const tTit = textoVB('titulo').toUpperCase(), tSub = textoVB('subtitulo'), tAnio = textoVB('anio'), tFrase = textoVB('frase');
+  g.fillStyle = C.ciruela; g.font = '600 22px Archivo'; if (tTit) espaciado(g, tTit, 0, -th / 2 + 58, 5);
+  let tamSub = 108; g.font = `700 ${tamSub}px Caveat`;
+  while (tSub && g.measureText(tSub).width > tw - 60 && tamSub > 50) { tamSub -= 4; g.font = `700 ${tamSub}px Caveat`; }
+  if (tSub) g.fillText(tSub, 0, -th / 2 + 160);
+  if (tAnio) {
+    g.font = '800 30px Archivo';
+    const aw = Math.max(140, g.measureText(tAnio).width + 50);
+    g.fillStyle = C.rosaclaro; redondeado(g, -aw / 2, -th / 2 + 186, aw, 46, 23); g.fill();
+    g.fillStyle = C.ciruela; g.fillText(tAnio, 0, -th / 2 + 219);
+  }
   g.font = 'italic 400 24px Archivo';
-  g.fillText(S.d.perfil.palabra ? `Mi palabra: ${S.d.perfil.palabra}` : 'Estoy construyendo la vida que quiero.', 0, -th / 2 + 272);
+  if (tFrase) envolver(g, tFrase, tw - 60).slice(0, 2).forEach((l, n, arr) => g.fillText(l, 0, -th / 2 + (arr.length > 1 ? 262 : 272) + n * 28));
   g.restore();
   cinta(g, W / 2 - 40, ty - 8, 120, 30, -0.05, alfa(C.Rosa, 0.55));
 
@@ -1368,28 +1472,153 @@ VISTAS.revision = (k) => {
     <a class="btn bloque" style="margin-top:10px" href="#revisiones">Listo</a>`;
 };
 
-/* ================= Vista: Imprimir ================= */
+/* ================= Vista: Imprimir (hojas bonitas para papel o PDF) ================= */
+const OPC_IMPRIMIR = { portada: true, metas: true, tracker: true, cierre: true, mesTracker: null };
+function mesTrackerDefecto() {
+  const h = new Date();
+  const ym = `${h.getFullYear()}-${pad(h.getMonth() + 1)}`;
+  return ym < `${ANIO}-01` ? `${ANIO}-01` : ym;
+}
+const lineas = (n, clase = '') => `<div class="h-lineas ${clase}">${'<i></i>'.repeat(n)}</div>`;
+const cajaH = (etq, texto, n = 3, extra = '') => `<div class="h-caja ${extra}"><span class="h-etq">${etq}</span>${texto ? `<p class="h-texto">${esc(texto)}</p>` : lineas(n)}</div>`;
+const pieH = (titulo, num) => `<footer class="h-pie"><img src="logo.png" alt="" class="h-pie-logo"><span>${esc(titulo)}</span><span>${num}</span></footer>`;
+const cabeceraH = (etq) => `<header class="h-cab"><span class="h-chip">${etq}</span><svg class="h-onda" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 C 50 1, 90 12, 150 6 S 250 1, 298 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></header>`;
+const destelloSVG = (cls) => `<svg class="h-destello ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.3 9.7 22.5 12l-8.2 2.3L12 22.5l-2.3-8.2L1.5 12l8.2-2.3z"/></svg>`;
+
+function hojaPortada(d) {
+  const metas = d.metas.filter((m) => m.titulo);
+  const ultima = d.rueda[d.rueda.length - 1];
+  return `<section class="hoja h-portada">
+    ${destelloSVG('d1')}${destelloSVG('d2')}${destelloSVG('d3')}
+    <img src="logo.png" alt="Mi Plan" class="h-logo-grande">
+    <p class="h-mano">mi año, mi plan</p>
+    <h1 class="h-titulo-gigante">Mi ${ANIO}</h1>
+    <p class="h-de">de <span>${esc(d.perfil.nombre || '__________________')}</span></p>
+    ${d.perfil.palabra ? `<div class="palabra-anio h-palabra"><span class="pa-etq">${ESTRELLA}Mi palabra ${ANIO}${ESTRELLA}</span><span class="pa-txt">${esc(d.perfil.palabra)}</span></div>` : ''}
+    <div class="h-portada-cuerpo">
+      <div class="h-caja h-indice"><span class="h-etq">Mis metas</span>
+        ${Array.from({ length: Math.max(metas.length, 6) }, (_, i) => metas[i] || {}).map((m, i) => `<p class="h-check"><span class="h-casilla"></span><b>${i + 1}</b> ${m.titulo ? esc(m.titulo) : '<i class="h-raya"></i>'}</p>`).join('')}
+      </div>
+      ${ultima && Object.keys(ultima.valores || {}).length ? `<div class="h-caja h-rueda"><span class="h-etq">Mi rueda de la vida</span>${ruedaSVG(ultima.valores, AREAS_BASE, null)}</div>` : ''}
+    </div>
+    <img src="${metiImg('celebra')}" alt="" class="h-lumi">
+    <p class="h-lema">Todo es posible con un plan.</p>
+  </section>`;
+}
+
+function hojaMeta(m, i) {
+  const meses = mesesEntre(m.inicio, m.fin);
+  const acciones = (m.acciones || []).filter((a) => a.texto);
+  return `<section class="hoja h-meta">
+    ${cabeceraH(`Meta ${i + 1}${m.area ? ' · ' + esc(m.area) : ''}`)}
+    ${destelloSVG('d4')}
+    <h2 class="h-titulo">${esc(m.titulo || 'Mi meta')}</h2>
+    <p class="h-fechas"><span>Empiezo: <b>${m.inicio ? fechaLarga(m.inicio) + ' ' + m.inicio.slice(0, 4) : '______'}</b></span><span>Lo logro hasta: <b>${m.fin ? fechaLarga(m.fin) + ' ' + m.fin.slice(0, 4) : '______'}</b></span></p>
+    <div class="h-dos">
+      ${cajaH('¿Para qué la quiero?', m.porque, 3, 'rosa')}
+      ${cajaH('Sabré que lo logré cuando…', m.como, 3, 'menta')}
+    </div>
+    <div class="h-caja"><span class="h-etq">Mis acciones de cada semana</span>
+      <div class="h-acciones">${(acciones.length ? acciones : [{}, {}, {}]).map((a) => `<p class="h-check"><span class="h-casilla redonda"></span>${a.texto ? esc(a.texto) : '<i class="h-raya"></i>'}</p>`).join('')}</div>
+    </div>
+    <div class="h-caja h-plan"><span class="h-etq">Mi plan mes a mes</span>
+      <div class="h-meses ${meses.length > 9 ? 'muchos' : ''}">${(meses.length ? meses : Array.from({ length: 12 }, (_, k) => `${ANIO}-${pad(k + 1)}`)).map((ym) => `
+        <div class="h-mes"><div class="h-mes-cab"><span class="h-casilla"></span><b>${MESES[Number(ym.slice(5)) - 1]}</b></div>
+          ${m.hitos?.[ym]?.texto ? `<p>${esc(m.hitos[ym].texto)}</p>` : lineas(2, 'cortas')}</div>`).join('')}</div>
+    </div>
+    <div class="h-dos">
+      <div class="h-caja ciruela"><span class="h-etq">Si aparece…</span>${m.obstaculo ? `<p class="h-texto">${esc(m.obstaculo)}</p>` : lineas(2)}
+        <span class="h-etq" style="margin-top:3mm">…mi plan B es</span>${m.planb ? `<p class="h-texto">${esc(m.planb)}</p>` : lineas(2)}</div>
+      <div class="h-caja h-celebra"><span class="h-etq">Cuando lo logre, lo celebro con</span>${m.recompensa ? `<p class="h-texto h-texto-mano">${esc(m.recompensa)}</p>` : lineas(2)}
+        <img src="${metiImg('trofeo')}" alt="" class="h-lumi-mini"></div>
+    </div>
+    ${pieH('Mis metas ' + ANIO, i + 2)}
+  </section>`;
+}
+
+function hojaTracker(ym, num) {
+  const [y, mo] = ym.split('-').map(Number);
+  const dias = new Date(y, mo, 0).getDate();
+  const habitos = (S.d.habitos || []).filter((h) => h.nombre).slice(0, 10);
+  const cols = Math.max(habitos.length, Math.min(10, habitos.length + 3), 6);
+  const nombres = Array.from({ length: cols }, (_, k) => habitos[k]?.nombre || '');
+  const ini = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  return `<section class="hoja h-tracker">
+    ${cabeceraH('Habit tracker')}
+    ${destelloSVG('d5')}
+    <div class="h-tracker-titulo"><p class="h-mano">mis hábitos de</p><h2 class="h-titulo">${MESES[mo - 1]} ${y}</h2></div>
+    <table class="h-tabla" style="--cols:${cols}">
+      <thead><tr><th class="h-dia">Día</th>${nombres.map((n, k) => `<th><span class="h-hab ${n ? '' : 'vacio'}" style="--c:${['var(--Rosa)', 'var(--Menta)', 'var(--rosaclaro)'][k % 3]}">${n ? esc(n) : ''}</span></th>`).join('')}</tr></thead>
+      <tbody>${Array.from({ length: dias }, (_, k) => {
+        const f = new Date(y, mo - 1, k + 1);
+        const finde = f.getDay() === 0 || f.getDay() === 6;
+        return `<tr class="${finde ? 'finde' : ''}"><td class="h-dia"><b>${k + 1}</b><small>${ini[f.getDay()]}</small></td>${nombres.map(() => '<td><span class="h-punto"></span></td>').join('')}</tr>`;
+      }).join('')}</tbody>
+    </table>
+    <div class="h-tracker-pie">
+      <div class="h-caja"><span class="h-etq">Este mes me sentí</span><div class="h-caritas">${['Increíble', 'Bien', 'Normal', 'Cansada', 'Difícil'].map((t) => `<span><i></i>${t}</span>`).join('')}</div></div>
+      <div class="h-caja"><span class="h-etq">Mi hábito estrella fue</span>${lineas(1)}</div>
+    </div>
+    ${pieH('Habit tracker', num)}
+  </section>`;
+}
+
+function hojaCierre(d, num) {
+  const preg = [['logros', '¿Qué logré este año?'], ['orgullo', '¿De qué me siento orgullosa?'], ['aprendi', '¿Qué aprendí de mí?'], ['soltar', 'Lo que suelto y no me llevo'], ['agradezco', 'A quién o qué le agradezco']];
+  return `<section class="hoja h-cierre">
+    ${cabeceraH('Cierre ' + (ANIO - 1))}
+    ${destelloSVG('d4')}
+    <p class="h-mano">antes de empezar, cerramos el ciclo</p>
+    <h2 class="h-titulo">Mi ${ANIO - 1} en una página</h2>
+    <div class="h-cierre-grid">${preg.map(([k, t], i) => cajaH(t, d.cierre[k], 4, ['rosa', 'menta', '', 'ciruela', 'rosa'][i])).join('')}
+      <div class="h-caja h-carta"><span class="h-etq">Una frase para mí, de diciembre de ${ANIO}</span>${d.cierre.carta ? `<p class="h-texto h-texto-mano">${esc(d.cierre.carta)}</p>` : lineas(3)}</div>
+    </div>
+    <img src="${metiImg('corazon')}" alt="" class="h-lumi">
+    ${pieH('Cierre ' + (ANIO - 1), num)}
+  </section>`;
+}
+
 VISTAS.imprimir = () => {
   const d = S.d;
+  const o = OPC_IMPRIMIR;
+  o.mesTracker ||= mesTrackerDefecto();
+  const metas = d.metas.filter((m) => m.titulo);
+  const mesesTracker = o.mesTracker === 'todos' ? Array.from({ length: 12 }, (_, k) => `${ANIO}-${pad(k + 1)}`) : [o.mesTracker];
+  let n = 1;
+  const hojas = [];
+  if (o.portada) hojas.push(hojaPortada(d));
+  if (o.metas) (metas.length ? metas : [{ id: 'x' }]).forEach((m, i) => { n += 1; hojas.push(hojaMeta(m, i)); });
+  if (o.tracker) mesesTracker.forEach((ym) => { n += 1; hojas.push(hojaTracker(ym, n)); });
+  if (o.cierre) { n += 1; hojas.push(hojaCierre(d, n)); }
+  const opcionMes = [`<option value="todos" ${o.mesTracker === 'todos' ? 'selected' : ''}>Los 12 meses de ${ANIO}</option>`]
+    .concat(Array.from({ length: 13 }, (_, k) => { const ym = k === 12 ? `${ANIO - 1}-12` : `${ANIO}-${pad(k + 1)}`; return `<option value="${ym}" ${o.mesTracker === ym ? 'selected' : ''}>${nombreMes(ym)}</option>`; }));
   return `
-    <div class="no-print"><a href="#mas" class="btn-link">← Volver</a>
-      <h1>Versión para imprimir</h1>
-      <p>Así se verá tu plan en papel. Toca el botón y elige “Guardar como PDF” o tu impresora.</p>
-      <button class="btn bloque" data-act="imprimir">${ic('imprimir')} Imprimir o guardar PDF</button><br><br></div>
-    <section class="pagina">
-      <p class="mano centro">MI PLAN · Metas ${ANIO}</p>
-      <h1 class="centro">${esc(d.perfil.nombre)}${d.perfil.palabra ? ' · ' + esc(d.perfil.palabra) : ''}</h1>
-      ${d.metas.map((m, i) => `<div class="tarjeta"><h2>${i + 1}. ${esc(m.titulo || 'Meta')}</h2>
-        <p><strong>Área:</strong> ${esc(m.area || '-')} · <strong>Plazo:</strong> ${fechaLarga(m.inicio)} al ${fechaLarga(m.fin)}</p>
-        ${m.porque ? `<p><strong>Para qué:</strong> ${esc(m.porque)}</p>` : ''}
-        ${m.como ? `<p><strong>Sabré que lo logré cuando:</strong> ${esc(m.como)}</p>` : ''}
-        ${(m.acciones || []).length ? `<p><strong>Cada semana:</strong> ${m.acciones.map((a) => esc(a.texto)).join(' · ')}</p>` : ''}
-        ${mesesEntre(m.inicio, m.fin).map((ym) => `<p style="margin:.2rem 0">[  ] <span style="text-transform:capitalize">${nombreMes(ym)}</span>: ${esc(m.hitos?.[ym]?.texto || '________________________')}</p>`).join('')}
-        ${m.planb ? `<p><strong>Plan B:</strong> ${esc(m.planb)}</p>` : ''}
-      </div>`).join('')}
-    </section>
-    ${Object.values(d.cierre).some(Boolean) ? `<section class="pagina tarjeta"><h2>Mi cierre ${ANIO - 1}</h2>${Object.entries({ logros: 'Logros', orgullo: 'Orgullo', aprendi: 'Aprendí', soltar: 'Suelto', agradezco: 'Agradezco', carta: 'Para mí' }).map(([k, t]) => d.cierre[k] ? `<p><strong>${t}:</strong> ${esc(d.cierre[k])}</p>` : '').join('')}</section>` : ''}
-    <p class="solo-print centro suave">MI PLAN · guías digitales · TikTok @miplan_digital</p>`;
+    <div class="no-print">
+      <a href="#mas" class="btn-link">← Volver</a>
+      <h1>Mis hojas para imprimir</h1>
+      <p>Tu plan, listo para el papel o para guardar como PDF. Elige qué hojas quieres:</p>
+      <div class="tarjeta">
+        ${[['portada', 'Portada con mis metas'], ['metas', `Una hoja por meta (${metas.length})`], ['tracker', 'Habit tracker del mes'], ['cierre', `Mi cierre ${ANIO - 1}`]].map(([k, t]) => `<label class="check"><input type="checkbox" data-act="opcImprimir" data-arg="${k}" ${o[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}
+        ${o.tracker ? `<label>Mes del habit tracker</label><select id="mesTracker">${opcionMes.join('')}</select>
+          ${(d.habitos || []).filter((h) => h.nombre).length ? '' : '<p class="suave" style="margin-top:8px">Aún no cargaste hábitos: la hoja saldrá con columnas en blanco. <a href="#habitos">Agregar mis hábitos</a></p>'}` : ''}
+      </div>
+      <button class="btn bloque" data-act="imprimir">${ic('imprimir')} Imprimir o guardar PDF</button>
+      <p class="suave centro" style="margin-top:8px">En el celular: elige “Guardar como PDF” en la impresora. Hojas tamaño A4.</p>
+      <h2 class="subrayado" style="margin-top:18px">Vista previa</h2>
+    </div>
+    <div class="hojas" id="hojas">${hojas.join('')}</div>`;
+};
+VISTAS.imprimir.despues = () => {
+  const sel = document.getElementById('mesTracker');
+  if (sel) sel.addEventListener('change', () => { OPC_IMPRIMIR.mesTracker = sel.value; render(); });
+  const ajustar = () => {
+    const c = document.getElementById('hojas');
+    if (!c) return;
+    const z = Math.min(1, (c.parentElement.clientWidth - 32) / 794);
+    c.style.setProperty('--z', z.toFixed(3));
+  };
+  ajustar();
+  window.addEventListener('resize', ajustar, { once: true });
 };
 
 /* ================= Vista: Más ================= */
@@ -1475,7 +1704,7 @@ const ACCIONES = {
   },
   async activarNotis() {
     const hora = Number(document.getElementById('horaNotis')?.value || 20);
-    try { await activarNotis(hora); toast(`¡Listo! Meti te escribirá a las ${hora}:00`); }
+    try { await activarNotis(hora); toast(`¡Listo! Lumi te escribirá a las ${hora}:00`); }
     catch (e) { console.error(e); toast(e.message === 'permiso' ? 'Necesitas permitir las notificaciones' : 'No se pudo activar. Intenta de nuevo.'); }
     pintarNotis();
   },
@@ -1486,6 +1715,18 @@ const ACCIONES = {
     toast(error ? 'No se pudo enviar la prueba' : data?.enviadas ? 'Te llegará en unos segundos' : 'No encontramos tu suscripción: desactiva y vuelve a activar');
   },
   icsDiario() { descargarICSDiario(Number(document.getElementById('horaNotis')?.value || 20)); },
+  async instalar() {
+    if (promptInstalar) {
+      promptInstalar.prompt();
+      const r = await promptInstalar.userChoice.catch(() => ({}));
+      promptInstalar = null;
+      if (r.outcome !== 'accepted') guiaInstalar();
+      return;
+    }
+    guiaInstalar();
+  },
+  instalarLuego() { try { localStorage.setItem('mp_instalar_luego', String(Date.now() + 3 * 86400000)); } catch (e) { /* nada */ } render(); },
+  opcImprimir(k, el) { OPC_IMPRIMIR[k] = el.checked; render(); },
   quiero(id) {
     const p = producto(id);
     window.open(linkWA(`¡Hola MI PLAN! Quiero la app "${p?.nombre}". Mi cuenta es ${S.user.email}`), '_blank', 'noopener');
@@ -1502,7 +1743,7 @@ const ACCIONES = {
     const c = S.adminDatos?.[id]; const p = producto(prod);
     if (dar === '1' && c) {
       const tel = String(c.whatsapp || '').replace(/\D/g, '');
-      const msg = `¡Hola ${c.nombre || ''}! Ya activamos tu app "${p?.nombre}". Entra en ${URL_APP} con tu correo y contraseña. Si la abres desde el celular, instálala para que Meti te recuerde cada día.`;
+      const msg = `¡Hola ${c.nombre || ''}! Ya activamos tu app "${p?.nombre}". Entra en ${URL_APP} con tu correo y contraseña. Ábrelo en Chrome (Android) o Safari (iPhone) y toca el botón rosa "Instalar" para tenerla como app. Lumi te va a acompañar cada día.`;
       metiPopup({ img: 'celebra', titulo: 'Acceso activado', texto: `${c.nombre || c.email} ya puede usar ${p?.nombre}.`, extra: tel ? `<a class="btn bloque verde" style="margin-bottom:8px" href="${esc(linkWA(msg, tel))}" target="_blank" rel="noopener">${ic('chat')} Avisarle por WhatsApp</a>` : '', boton: 'Listo' });
     } else toast('Acceso quitado');
   },
@@ -1565,7 +1806,7 @@ function descargarICSDiario(hora) {
   const man = new Date(); man.setDate(man.getDate() + 1);
   const f = fechaISO(man).replace(/-/g, '');
   const hh = String(hora).padStart(2, '0');
-  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MI PLAN//Meti//ES\r\nBEGIN:VEVENT\r\nUID:${uid()}@miplan\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\r\nDTSTART:${f}T${hh}0000\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Meti: registra tu avance de hoy\r\nDESCRIPTION:Abre MI PLAN y marca tu avance: ${URL_APP}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Meti: registra tu avance de hoy\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MI PLAN//Lumi//ES\r\nBEGIN:VEVENT\r\nUID:${uid()}@miplan\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\r\nDTSTART:${f}T${hh}0000\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Lumi: registra tu avance de hoy\r\nDESCRIPTION:Abre MI PLAN y marca tu avance: ${URL_APP}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Lumi: registra tu avance de hoy\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
   a.download = 'recordatorio-diario-miplan.ics'; a.click();
@@ -1710,6 +1951,7 @@ async function iniciar() {
   S.perfil = perfil || { estado: 'activa', es_admin: false, nombre: '' };
   S.accesos = new Set((acc || []).map((a) => a.producto_id));
   if (perfil?.tema) aplicarTema(perfil.tema);
+  document.body.classList.toggle('es-admin', !!perfil?.es_admin);
   if (perfil?.estado === 'suspendida') { pantallaSuspendida(); return; }
   limpiarURL();
   if (tieneAcceso('metas2027') && !S.d && !cargandoMetas) cargandoMetas = cargarDatos().finally(() => { cargandoMetas = null; });
