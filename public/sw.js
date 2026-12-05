@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla aunque la señal sea débil.
-const CACHE = 'miplan-v6';
+const CACHE = 'miplan-v7';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'favicon.png', 'logo.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

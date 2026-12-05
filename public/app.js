@@ -246,7 +246,7 @@ async function suscripcionActual() {
   const reg = await navigator.serviceWorker.getRegistration();
   return reg ? reg.pushManager.getSubscription() : null;
 }
-async function activarNotis(hora) {
+async function activarNotis(hora, minuto) {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('permiso');
   const reg = await navigator.serviceWorker.ready;
@@ -254,7 +254,7 @@ async function activarNotis(hora) {
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(CONFIG.vapidPublica) });
   const j = sub.toJSON();
   const zona = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  const { error } = await sb.from('suscripciones_push').upsert({ user_id: S.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, hora, zona }, { onConflict: 'endpoint' });
+  const { error } = await sb.from('suscripciones_push').upsert({ user_id: S.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, hora, minuto, zona }, { onConflict: 'endpoint' });
   if (error) throw error;
   try { localStorage.setItem('mp_notis', '1'); } catch (e) { /* nada */ }
 }
@@ -263,39 +263,80 @@ async function desactivarNotis() {
   if (sub) { await sb.from('suscripciones_push').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
   try { localStorage.removeItem('mp_notis'); } catch (e) { /* nada */ }
 }
-const opcionesHora = (sel) => Array.from({ length: 17 }, (_, k) => k + 6).map((h) => `<option value="${h}" ${h === sel ? 'selected' : ''}>${h}:00</option>`).join('');
+
+/* Ruedita para elegir la hora: 24 horas y minutos de 15 en 15 */
+const MINUTOS = [0, 15, 30, 45];
+const ALTO_RUEDA = 44;
+const horaTexto = (h, m) => `${pad(h)}:${pad(m)}`;
+const ruedaHora = (hora, minuto) => `<div class="ruedas" id="ruedaHora" role="group" aria-label="Hora del recordatorio">
+  <div class="rueda" data-tipo="h" data-inicial="${hora}" tabindex="0" aria-label="Hora">${Array.from({ length: 24 }, (_, h) => `<div class="rueda-item" data-v="${h}">${pad(h)}</div>`).join('')}</div>
+  <span class="ruedas-sep">:</span>
+  <div class="rueda" data-tipo="m" data-inicial="${minuto}" tabindex="0" aria-label="Minutos">${MINUTOS.map((m) => `<div class="rueda-item" data-v="${m}">${pad(m)}</div>`).join('')}</div>
+</div>`;
+function leerRueda() {
+  const val = (tipo, def) => { const r = document.querySelector(`#ruedaHora .rueda[data-tipo="${tipo}"]`); return r ? Number(r.dataset.valor ?? r.dataset.inicial) : def; };
+  return { hora: val('h', 20), minuto: val('m', 0) };
+}
+function activarRuedas(alCambiar) {
+  document.querySelectorAll('#ruedaHora .rueda').forEach((r) => {
+    const items = [...r.querySelectorAll('.rueda-item')];
+    const marcar = (idx) => {
+      idx = Math.max(0, Math.min(items.length - 1, idx));
+      items.forEach((it, k) => it.classList.toggle('on', k === idx));
+      const v = items[idx].dataset.v;
+      const cambio2 = r.dataset.valor !== v;
+      r.dataset.valor = v;
+      return cambio2;
+    };
+    const ini = Math.max(0, items.findIndex((it) => it.dataset.v === r.dataset.inicial));
+    r.scrollTop = ini * ALTO_RUEDA; marcar(ini);
+    let t;
+    r.addEventListener('scroll', () => {
+      marcar(Math.round(r.scrollTop / ALTO_RUEDA));
+      clearTimeout(t);
+      t = setTimeout(() => { const idx = Math.round(r.scrollTop / ALTO_RUEDA); marcar(idx); if (alCambiar) alCambiar(leerRueda()); }, 350);
+    }, { passive: true });
+    items.forEach((it, k) => it.addEventListener('click', () => r.scrollTo({ top: k * ALTO_RUEDA, behavior: 'smooth' })));
+    r.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const idx = Math.round(r.scrollTop / ALTO_RUEDA) + (e.key === 'ArrowDown' ? 1 : -1);
+      r.scrollTo({ top: Math.max(0, idx) * ALTO_RUEDA, behavior: 'smooth' });
+    });
+  });
+}
 
 async function pintarNotis() {
   const box = document.getElementById('notisBox');
   if (!box) return;
   const calendario = `<button class="btn chico claro" data-act="icsDiario">${ic('calendario')} Recordatorio diario en mi calendario</button>`;
-  if (!soportaPush()) {
-    box.innerHTML = esIOS() && !instalada()
-      ? `<p>En iPhone, Lumi solo puede avisarte si la app está instalada.</p><p class="suave">Toca Compartir → “Agregar a inicio”, abre MI PLAN desde el ícono y vuelve aquí.</p>${calendario}`
-      : `<p class="suave">Este navegador no permite notificaciones. Puedes usar el recordatorio de calendario.</p>${calendario}`;
-    return;
-  }
-  if (Notification.permission === 'denied') {
-    box.innerHTML = `<p>Bloqueaste las notificaciones para MI PLAN.</p><p class="suave">Actívalas en la configuración de tu navegador o celular (Notificaciones → MI PLAN) y vuelve aquí.</p>${calendario}`;
+  if (!soportaPush() || Notification.permission === 'denied') {
+    const aviso = !soportaPush()
+      ? (esIOS() && !instalada()
+        ? '<p>En iPhone, Lumi solo puede avisarte si la app está instalada.</p><p class="suave">Instálala con el botón “Instalar” y vuelve aquí. Mientras tanto, usa tu calendario:</p>'
+        : '<p class="suave">Este navegador no permite notificaciones. Puedes usar el recordatorio de calendario:</p>')
+      : '<p>Bloqueaste las notificaciones para MI PLAN.</p><p class="suave">Actívalas en la configuración de tu celular (Notificaciones → MI PLAN) y vuelve aquí. Mientras tanto, usa tu calendario:</p>';
+    box.innerHTML = `${aviso}<label>¿A qué hora?</label>${ruedaHora(20, 0)}${calendario}`;
+    activarRuedas();
     return;
   }
   const sub = await suscripcionActual();
   let fila = null;
-  if (sub) ({ data: fila } = await sb.from('suscripciones_push').select('hora').eq('endpoint', sub.endpoint).maybeSingle());
-  const hora = fila?.hora ?? 20;
+  if (sub) ({ data: fila } = await sb.from('suscripciones_push').select('hora,minuto').eq('endpoint', sub.endpoint).maybeSingle());
+  const hora = fila?.hora ?? 20, minuto = fila?.minuto ?? 0;
   box.innerHTML = fila
-    ? `<p class="fila"><span class="chip">Activas</span> Lumi te escribe todos los días.</p>
-       <label>Hora del recordatorio</label><select id="horaNotis">${opcionesHora(hora)}</select>
+    ? `<p class="fila"><span class="chip">Activas</span> Lumi te escribe todos los días a las <b id="horaElegida">${horaTexto(hora, minuto)}</b>.</p>
+       <label>Cambia la hora girando la ruedita</label>${ruedaHora(hora, minuto)}
        <div class="acciones"><button class="btn chico" data-act="probarNotis">Enviarme una de prueba</button><button class="btn chico borde" data-act="desactivarNotis">Desactivar</button></div>`
     : `<p>Lumi te escribe una vez al día para recordarte registrar tu avance, con mensajes armados con tus propias metas.</p>
-       <label>¿A qué hora te viene mejor?</label><select id="horaNotis">${opcionesHora(hora)}</select>
+       <label>¿A qué hora te viene mejor? Gira la ruedita</label>${ruedaHora(hora, minuto)}
        <div class="acciones"><button class="btn" data-act="activarNotis">${ic('campana')} Activar recordatorios</button></div>
        <p class="suave" style="margin-top:10px">¿Prefieres tu calendario?</p>${calendario}`;
-  const sel = document.getElementById('horaNotis');
-  if (fila && sel) sel.addEventListener('change', async () => {
-    const { error } = await sb.from('suscripciones_push').update({ hora: Number(sel.value) }).eq('endpoint', sub.endpoint);
-    toast(error ? 'No se pudo cambiar la hora' : `Listo: te escribo a las ${sel.value}:00`);
-  });
+  activarRuedas(fila ? async ({ hora: h, minuto: m }) => {
+    const { error } = await sb.from('suscripciones_push').update({ hora: h, minuto: m }).eq('endpoint', sub.endpoint);
+    const b = document.getElementById('horaElegida'); if (b && !error) b.textContent = horaTexto(h, m);
+    toast(error ? 'No se pudo cambiar la hora' : `Listo: te escribo a las ${horaTexto(h, m)}`);
+  } : null);
 }
 
 /* Compartir un logro como imagen */
@@ -1703,8 +1744,8 @@ const ACCIONES = {
     render();
   },
   async activarNotis() {
-    const hora = Number(document.getElementById('horaNotis')?.value || 20);
-    try { await activarNotis(hora); toast(`¡Listo! Lumi te escribirá a las ${hora}:00`); }
+    const { hora, minuto } = leerRueda();
+    try { await activarNotis(hora, minuto); toast(`¡Listo! Lumi te escribirá a las ${horaTexto(hora, minuto)}`); }
     catch (e) { console.error(e); toast(e.message === 'permiso' ? 'Necesitas permitir las notificaciones' : 'No se pudo activar. Intenta de nuevo.'); }
     pintarNotis();
   },
@@ -1714,7 +1755,7 @@ const ACCIONES = {
     const { data, error } = await sb.functions.invoke('recordatorios', { body: {} });
     toast(error ? 'No se pudo enviar la prueba' : data?.enviadas ? 'Te llegará en unos segundos' : 'No encontramos tu suscripción: desactiva y vuelve a activar');
   },
-  icsDiario() { descargarICSDiario(Number(document.getElementById('horaNotis')?.value || 20)); },
+  icsDiario() { const { hora, minuto } = leerRueda(); descargarICSDiario(hora, minuto); },
   async instalar() {
     if (promptInstalar) {
       promptInstalar.prompt();
@@ -1802,11 +1843,11 @@ function celebrarSemana(m, wk) {
   metiPopup({ img: 'celebra', titulo: '¡Semana completa!', texto: `En «${corto(m.titulo || 'tu meta', 50)}» hiciste todo lo que te propusiste esta semana. ${extra}` });
 }
 
-function descargarICSDiario(hora) {
+function descargarICSDiario(hora, minuto = 0) {
   const man = new Date(); man.setDate(man.getDate() + 1);
   const f = fechaISO(man).replace(/-/g, '');
-  const hh = String(hora).padStart(2, '0');
-  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MI PLAN//Lumi//ES\r\nBEGIN:VEVENT\r\nUID:${uid()}@miplan\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\r\nDTSTART:${f}T${hh}0000\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Lumi: registra tu avance de hoy\r\nDESCRIPTION:Abre MI PLAN y marca tu avance: ${URL_APP}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Lumi: registra tu avance de hoy\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  const hh = String(hora).padStart(2, '0') + String(minuto).padStart(2, '0');
+  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MI PLAN//Lumi//ES\r\nBEGIN:VEVENT\r\nUID:${uid()}@miplan\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\r\nDTSTART:${f}T${hh}00\r\nDURATION:PT10M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Lumi: registra tu avance de hoy\r\nDESCRIPTION:Abre MI PLAN y marca tu avance: ${URL_APP}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Lumi: registra tu avance de hoy\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
   a.download = 'recordatorio-diario-miplan.ics'; a.click();

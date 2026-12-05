@@ -1,5 +1,5 @@
 // Recordatorios diarios de Lumi (notificaciones push).
-// - Llamada por el cron cada hora con el encabezado x-cron: envía a quien eligió esa hora en su zona horaria.
+// - Llamada por el cron cada 15 minutos con el encabezado x-cron: envía a quien eligió esa hora y minuto en su zona horaria.
 // - Llamada por una clienta con su sesión: le envía una notificación de prueba solo a ella.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -51,9 +51,9 @@ function mensaje(nombre: string, metas: Meta[], dia: number, fechaLocal: Date) {
 function partesLocales(zona: string) {
   let z = zona;
   try { new Intl.DateTimeFormat("en-CA", { timeZone: z }); } catch { z = "UTC"; }
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: z, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   const fecha = `${p.year}-${p.month}-${p.day}`;
-  return { hora: Number(p.hour), fecha, fechaDate: new Date(`${fecha}T12:00:00Z`) };
+  return { hora: Number(p.hour), minuto: Number(p.minute), fecha, fechaDate: new Date(`${fecha}T12:00:00Z`) };
 }
 
 Deno.serve(async (req) => {
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   let enviadas = 0, borradas = 0;
   for (const s of subs || []) {
     const loc = partesLocales(s.zona);
-    if (esCron && (loc.hora !== s.hora || s.ultimo_envio === loc.fecha)) continue;
+    if (esCron && (loc.hora !== s.hora || Math.floor(loc.minuto / 15) * 15 !== (s.minuto ?? 0) || s.ultimo_envio === loc.fecha)) continue;
     if (!cache.has(s.user_id)) {
       const [{ data: perfil }, { data: plan }] = await Promise.all([
         db.from("profiles").select("nombre, estado").eq("id", s.user_id).maybeSingle(),

@@ -530,3 +530,14 @@ body.es-admin .solo-admin { display: inline-flex !important; }
 @media (max-width: 430px) { .guardado { display: none; } .btn-top { width: 34px; height: 34px; } .top-der { gap: 4px; } }
 .h-plan { display: flex; flex-direction: column; }
 .h-plan .h-meses { flex: 1; grid-auto-rows: 1fr; }
+
+/* Ruedita de hora (24 h, minutos de 15 en 15) */
+.ruedas { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 14px; padding: 0 14px; width: max-content; background: #fff; border: 1.5px solid var(--rosaclaro, #f7d3e1); border-radius: 18px; }
+.ruedas::before { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 44px; transform: translateY(-50%); background: color-mix(in srgb, var(--Rosa, #EC7DA6) 14%, transparent); border-radius: 12px; pointer-events: none; }
+.rueda { position: relative; height: 176px; width: 64px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 66px 0; box-sizing: border-box; outline: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); }
+.rueda::-webkit-scrollbar { display: none; }
+.rueda-item { height: 44px; line-height: 44px; text-align: center; scroll-snap-align: center; font: 600 22px/44px 'Archivo', sans-serif; color: #b9a9b1; cursor: pointer; user-select: none; transition: color .15s, transform .15s; }
+.rueda-item.on { color: var(--ciruela, #5a2a45); transform: scale(1.12); }
+.ruedas-sep { position: relative; font: 700 24px 'Archivo', sans-serif; color: var(--ciruela, #5a2a45); }
+.rueda:focus-visible { box-shadow: 0 0 0 2px var(--Rosa, #EC7DA6); border-radius: 12px; }
